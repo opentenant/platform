@@ -20,6 +20,7 @@
     "sdk-ts": "openapi-generator-cli generate -i https://platform.opentenant.org/api-yaml -g typescript-fetch -o sdk/ts --openapi-generator-ignore-list 'README.md,package.json' --skip-validate-spec --additional-properties=npmName=ffmpeglab-platform-sdk,supportsES6=true,npmVersion=0.3.0,withInterfaces=true && rm sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf1.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf1.ts && rm sdk/ts/src/models/JitListAccessResponseItemsInner.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponseItemsInner.ts && rm sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf.ts && rm sdk/ts/src/models/JitListAccessResponse.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponse.ts"
   },
   "dependencies": {
+    "@kubernetes/client-node": "^2.0.2",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/passport": "^11.0.5",

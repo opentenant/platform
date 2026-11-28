@@ -1,14 +1,52 @@
 import fs from 'node:fs';
-export const initSql = fs.readFileSync(
-  __dirname.replace('dist', '').replace('src', '') + 'init.sql',
-  'utf-8',
-);
-
+// export const initSql = fs.readFileSync(
+//   __dirname.replace('dist', '').replace('src', '') + 'init.sql',
+//   'utf-8',
+// );
 export function createPostgresCredentials() {
-  const user = `user_ffmpeglab_${Date.now()}`;
+  const user = `opentenant_${Date.now()}`;
   const password = generateSecurePassword();
   const database = 'postgres';
   return { user, password, database };
+}
+
+/**
+ * Generic tenant-role creation. Grants on the public schema are enough for
+ * most apps; anything beyond that (custom schemas, pgmq queues, app-specific
+ * tables) belongs in the app's bootstrapSQL, templated with {{role}}.
+ */
+export function createTenantRoleQuery(
+  creds: { user: string; password: string; database: string },
+  projectId: string,
+): string {
+  const role = `"${creds.user}.${projectId}"`;
+  return `
+    CREATE USER ${role} WITH PASSWORD '${creds.password}' CREATEDB;
+    GRANT USAGE ON SCHEMA public TO ${role};
+    GRANT ALL ON ALL TABLES IN SCHEMA public TO ${role};
+    GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO ${role};
+    GRANT ALL ON ALL FUNCTIONS IN SCHEMA public TO ${role};
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL ON TABLES TO ${role};
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public
+      GRANT ALL ON SEQUENCES TO ${role};
+  `;
+}
+
+/**
+ * Replaces {{var}} placeholders in a bootstrap template. Unknown keys are
+ * left as empty strings rather than throwing — bootstrap SQL is data, not
+ * code, and a typo'd placeholder should surface in the SQL error, not as a
+ * silent no-op.
+ */
+export function renderBootstrap(
+  template: string,
+  ctx: Record<string, string>,
+): string {
+  return template.replace(
+    /\{\{\s*(\w+)\s*\}\}/g,
+    (_, k: string) => ctx[k] ?? '',
+  );
 }
 
 export function createPostgresqlQueryForCredentials(creds: {

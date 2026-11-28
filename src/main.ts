@@ -1,25 +1,15 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
-import { FFMPEGLAB_PLATFORM_PORT } from './config';
+import { PLATFORM_PORT } from './config';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import session from 'express-session';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
-import * as express from 'express';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-
-  // Capture raw body for webhook signature verification
-  // app.use(
-  //   express.json({
-  //     verify: (req, res, buf) => {
-  //       (req as any).rawBody = buf;
-  //     },
-  //   }),
-  // );
 
   const config = new DocumentBuilder()
     .setTitle('OpenTenant Platform')
@@ -71,6 +61,6 @@ async function bootstrap() {
   // CORS with credentials support
   app.enableCors();
 
-  await app.listen(FFMPEGLAB_PLATFORM_PORT);
+  await app.listen(PLATFORM_PORT);
 }
 bootstrap();

@@ -32,7 +32,12 @@ export interface SupabaseTenant extends Awaited<ReturnType<typeof getProject>> {
   created: number;
   updated: number;
   user: string;
-  ffmpeglabStatus: 'on' | 'off';
+  chartSource: string; // e.g. 'oci://ghcr.io/ffmpeglab/server-chart' or 'minio/minio'
+  chartVersion?: string; // optional; empty = chart default
+  defaultValues?: object; // merged into helm values
+  bootstrapSQL?: string; // optional Vault path to shared values (see below)
+  serviceStatus: 'on' | 'off';
+  tenantChart?: string;
   db: {
     host: string;
     port: number;
@@ -111,17 +116,52 @@ export class SupabaseTenantDTO implements Omit<
   @ApiProperty()
   user: string;
   @ApiProperty()
-  ffmpeglabStatus: 'on' | 'off';
+  serviceStatus: 'on' | 'off';
   @ApiProperty()
   region: string;
   @ApiProperty()
+  tenantChart: string;
+  @ApiProperty()
   ref: string;
+  @ApiProperty()
+  chartSource: string;
+  @ApiProperty()
+  chartVersion: string;
+  @ApiProperty()
+  bootstrapSQL: string;
   @ApiProperty({ enum: V1ProjectWithDatabaseResponseStatus })
   status: V1ProjectWithDatabaseResponseStatus;
   @ApiProperty()
   name: string;
   @ApiProperty()
   created_at: string;
+}
+
+export class HelmTenant {
+  @ApiProperty()
+  id: string;
+  @ApiProperty()
+  created: number;
+  @ApiProperty()
+  updated: number;
+  @ApiProperty()
+  user: string;
+  @ApiProperty()
+  serviceStatus: 'on' | 'off';
+  @ApiProperty()
+  region: string;
+  @ApiProperty()
+  tenantChart: string;
+  @ApiProperty()
+  chartSource: string;
+  @ApiProperty()
+  chartVersion: string;
+  @ApiProperty()
+  name: string;
+  @ApiProperty()
+  created_at: string;
+  @ApiProperty({ required: false })
+  defaultValues?: Record<string, unknown>;
 }
 
 export class PipelineConfig {
@@ -153,22 +193,62 @@ export interface RepoSession {
   created: number;
   expires: number;
 }
-
 export class CreatePipelineDTO {
   @ApiProperty()
   platform: Platform;
+
   @ApiProperty({ example: 'acme/video-api' })
   repoFullName: string;
+
   @ApiProperty({
-    example: '.ffmpeglab/pipeline.yml',
-    description: 'Path of the pipeline definition inside the repository',
+    example: '.opentenant/migrations',
+    description:
+      'Directory in the repo containing ordered *.sql migrations. Applied ' +
+      'in lexical filename order; applied files are tracked by SHA-256.',
   })
   path: string;
+
   @ApiProperty({ example: 'main' })
   ref: string;
+
   @ApiProperty({ example: '123e4567-e89b-12d3-a456-426614174000' })
   projectId: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Required if the tenant does not exist yet. Ignored if it does — ' +
+      'the tenant record is authoritative for the chart.',
+  })
+  chartSource?: string;
+
+  @ApiProperty({ required: false })
+  chartVersion?: string;
+
+  @ApiProperty({ required: false })
+  defaultValues?: Record<string, unknown>;
+
+  @ApiProperty({ required: false })
+  bootstrapSQL?: string;
 }
+export class AppliedMigrationDTO {
+  @ApiProperty() name: string;
+  @ApiProperty() checksum: string;
+  @ApiProperty() appliedAt: number;
+}
+
+export class MigrationStatusDTO {
+  @ApiProperty({ type: [AppliedMigrationDTO] })
+  applied: AppliedMigrationDTO[];
+}
+
+export class ApplyMigrationsResultDTO {
+  @ApiProperty({ type: [String] })
+  applied: string[];
+  @ApiProperty({ type: [String] })
+  skipped: string[];
+}
+
 export class UpdatePipelineDTO {
   @ApiProperty({ required: false })
   path?: string;
@@ -177,8 +257,38 @@ export class UpdatePipelineDTO {
   @ApiProperty({ enum: ['on', 'off'], required: false })
   status?: 'on' | 'off';
 }
+
 export interface GitHubInstallation {
   installationId: number;
   installationToken: string;
   created: number;
+}
+
+export interface ChartOpts {
+  chartSource: string;
+  chartVersion?: string;
+  defaultValues?: Record<string, unknown>;
+  bootstrapSQL?: string;
+  env: { [key: string]: string };
+}
+
+export class ConnectProjectDTO implements ChartOpts {
+  @ApiProperty({ example: 'oci://ghcr.io/ffmpeglab/server-chart' })
+  chartSource: string;
+
+  @ApiProperty({ required: false })
+  chartVersion?: string;
+
+  @ApiProperty({ required: false })
+  defaultValues?: Record<string, unknown>;
+
+  @ApiProperty({ required: true })
+  env: Record<string, string>;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Run once during tenant creation, after the tenant role exists.',
+  })
+  bootstrapSQL?: string;
 }
