@@ -15,7 +15,6 @@ import { getSupabaseProfile } from './supabase';
 import { ApiResponse } from '@nestjs/swagger';
 import { ConnectRedirectResponseDTO } from '../types';
 import type { SupabaseContext } from '@supabase/server';
-import { User } from '@supabase/supabase-js';
 
 const oauth2Client = new ClientOAuth2(config);
 

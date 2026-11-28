@@ -86,7 +86,7 @@ export class PipelineService {
     platform: Platform,
   ): Promise<{
     login: string;
-    provider: 'github' | 'gitlab' | 'gitlab.custom';
+    provider: Platform;
     avatar_url?: string;
   }> {
     try {
@@ -469,5 +469,36 @@ export class PipelineService {
       .refresh();
 
     return this.saveGitLabSession(userId, refreshed);
+  }
+  private migrationsTrackingPath(userId: string, projectId: string) {
+    return `pipelines/${userId}/${encodeRepoKey(projectId)}-migrations`;
+  }
+
+  async getAppliedMigrations(
+    userId: string,
+    projectId: string,
+  ): Promise<Record<string, { checksum: string; appliedAt: number }>> {
+    try {
+      return (
+        await secretsClient.kvV2Read(
+          this.migrationsTrackingPath(userId, projectId),
+          'secret',
+        )
+      ).data as Record<string, { checksum: string; appliedAt: number }>;
+    } catch {
+      return {};
+    }
+  }
+
+  private async writeAppliedMigrations(
+    userId: string,
+    projectId: string,
+    applied: Record<string, { checksum: string; appliedAt: number }>,
+  ): Promise<void> {
+    await secretsClient.kvV2Write(
+      this.migrationsTrackingPath(userId, projectId),
+      'secret',
+      { data: applied },
+    );
   }
 }

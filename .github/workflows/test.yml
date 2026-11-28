@@ -1,0 +1,35 @@
+name: 'test_pull_request'
+on:
+  pull_request:
+    branches:
+      - main
+jobs:
+#   unit:
+#     runs-on: ubuntu-latest
+#     steps:
+#       - uses: actions/checkout@v6
+#       - uses: actions/setup-node@v7
+#         with:
+#           node-version: '24.x'
+#       - run: yarn
+#       - run: yarn test --ci --coverage
+#   lint:
+#     runs-on: ubuntu-latest
+#     steps:
+#       - uses: actions/checkout@v6
+#       - uses: actions/setup-node@v7
+#         with:
+#           node-version: '24.x'
+#       - run: yarn
+#       - run: yarn lint
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+      - run: |
+          supabase start 
+          ./e2e/install.sh
+        

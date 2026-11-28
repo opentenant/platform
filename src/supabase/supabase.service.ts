@@ -8,13 +8,19 @@ import {
 } from '../config';
 import ClientOAuth2 from 'client-oauth2';
 import * as vault from 'vault-client-typescript';
-import { applyMigrationDTO, SupabaseSession, SupabaseTenant } from '../types';
+import {
+  applyMigrationDTO,
+  ChartOpts,
+  HelmTenant,
+  SupabaseSession,
+  SupabaseTenant,
+} from '../types';
 import { SupabaseManagementAPI } from 'supabase-management-js';
 import {
   createPostgresCredentials,
-  createPostgresqlQueryForCredentials,
+  createTenantRoleQuery,
   generateSecurePassword,
-  initSql,
+  renderBootstrap,
 } from '../utils';
 import { getProject } from './supabase';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -24,7 +30,6 @@ import { SupabaseContext } from '@supabase/server';
 
 const secretsClient = new vault.SecretsApi(vaultClientConfig);
 const oauth2Client = new ClientOAuth2(config);
-
 @Injectable()
 export class SupabaseService {
   constructor(
@@ -84,7 +89,8 @@ export class SupabaseService {
         await secretsClient.kvV2Read(`tenants/${userId}/${projectId}`, 'secret')
       ).data as SupabaseTenant;
     } catch (error) {
-      console.error('tenant not found', error);
+      // console.error('tenant not found', error);
+      // 404 is the normal "not provisioned yet" signal, not an error.
     }
   }
 
@@ -108,68 +114,125 @@ export class SupabaseService {
     });
   }
 
-  async createTenant(userId: string, projectId: string) {
+  async createTenant(
+    userId: string,
+    projectId: string,
+    opts: ChartOpts,
+  ): Promise<SupabaseTenant | HelmTenant> {
+    const { chartSource } = opts;
+    if (!chartSource) throw new Error('chartSource is required');
+    try {
+      return await this.createSupabaseTenant({ projectId, userId, opts });
+    } catch (err) {}
+    return this.createHelmTenant({ projectId, userId, opts });
+  }
+
+  async createHelmTenant({
+    userId,
+    projectId,
+    opts,
+  }: {
+    projectId: string;
+    userId: string;
+    opts: ChartOpts;
+  }) {
+    const now = Date.now();
+
+    const newTenant: HelmTenant = {
+      ...opts.env,
+      id: projectId,
+      name: opts.chartSource,
+      user: userId,
+      created: now,
+      updated: now,
+      serviceStatus: 'on',
+      chartSource: opts.chartSource,
+      defaultValues: opts.defaultValues,
+      chartVersion: opts.chartVersion as string,
+      region: 'default',
+      tenantChart: opts.chartSource,
+      created_at: now.toString(),
+    };
+
+    await secretsClient.kvV2Write(`tenants/${userId}/${projectId}`, 'secret', {
+      data: newTenant,
+    });
+
+    return newTenant;
+  }
+
+  async createSupabaseTenant({
+    userId,
+    projectId,
+    opts,
+  }: {
+    projectId: string;
+    userId: string;
+    opts: ChartOpts;
+  }) {
+    const { bootstrapSQL } = opts;
     const supaManagementClient = await this.createSupaClient(userId);
-    // Generate database credentials
     const dbCreds = createPostgresCredentials();
-    const createUserSQL = createPostgresqlQueryForCredentials(dbCreds);
+    const fullRole = `${dbCreds.user}.${projectId}`;
+
     const { data: supaKeys } = await supaManagementClient.getProjectApiKeys(
       projectId,
       { reveal: true },
     );
-
+    if (!supaKeys.length) {
+      throw 'supabase_error';
+    }
     const SUPABASE_ANON_KEY = supaKeys.find((k) => k.name === 'anon')
       ?.api_key as string;
 
     const TENANT_SECRET_KEY = generateSecurePassword();
     const project = await getProject(supaManagementClient, projectId);
     const SUPABASE_HOST = `https://${projectId}.supabase.co`;
-    try {
-      // Execute SQL on the Supabase project to create database tables
-      const initSQlWithNewPassword = initSql.replace(
-        'user_password',
-        TENANT_SECRET_KEY,
-      );
-      // console.info(initSQlWithNewPassword)
-      await supaManagementClient.applyAMigration(projectId, {
-        query: initSQlWithNewPassword,
-        name: 'ffmpeglab-init',
-      });
-    } catch (err) {
-      console.error('initSql err', err);
-    }
 
-    // Execute SQL on the Supabase project to create user and give permissions for database tables
+    // 1. Tenant role + generic public-schema grants. Always runs; idempotent.
     await supaManagementClient.applyAMigration(projectId, {
-      query: createUserSQL,
-      name: 'ffmpeglab-permissions',
+      query: createTenantRoleQuery(dbCreds, projectId),
+      name: 'opentenant-role',
     });
+
+    if (bootstrapSQL?.trim()) {
+      await supaManagementClient.applyAMigration(projectId, {
+        query: renderBootstrap(bootstrapSQL, {
+          role: fullRole,
+          userId,
+          projectId,
+          database: dbCreds.database,
+        }),
+        name: 'app-bootstrap',
+      });
+    }
 
     const poolerConfig = (await supaManagementClient.getPoolerConfig(projectId))
       .data?.[0];
-
-    // Build tenant record
-    const poolPort = poolerConfig.db_port;
-    const poolHost = poolerConfig.db_host;
     const now = Date.now();
-    const dbUserName = dbCreds.user + '.' + projectId;
+
     const newTenant: SupabaseTenant = {
       ...project,
+      ...opts.env,
       id: projectId,
       user: userId,
       created: now,
       updated: now,
-      ffmpeglabStatus: 'on',
+      serviceStatus: 'on',
+      chartSource: opts.chartSource,
+      chartVersion: opts.chartVersion,
+      defaultValues: opts.defaultValues,
+      bootstrapSQL,
       db: {
-        host: poolHost,
-        port: poolPort as number,
-        user: dbUserName,
+        host: poolerConfig.db_host,
+        port: poolerConfig.db_port as number,
+        user: fullRole,
         password: dbCreds.password,
         database: dbCreds.database,
       },
-      DB_HOST: poolHost,
-      DB_USER: dbUserName,
-      DB_PORT: poolPort as number,
+      DB_HOST: poolerConfig.db_host,
+      DB_USER: fullRole,
+      DB_PORT: poolerConfig.db_port as number,
       DB_PASSWORD: dbCreds.password,
       DB_NAME: dbCreds.database,
       TENANT_SECRET_KEY,
@@ -186,11 +249,9 @@ export class SupabaseService {
       SUPABASE_PROJECT_ID: projectId,
     };
 
-    // Persist tenant
     await secretsClient.kvV2Write(`tenants/${userId}/${projectId}`, 'secret', {
       data: newTenant,
     });
-
     return newTenant;
   }
 

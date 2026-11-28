@@ -17,6 +17,7 @@ import {
   SupabaseTenantDTO,
   ConnectRedirectResponseDTO,
   applyMigrationDTO,
+  ConnectProjectDTO,
 } from '../types';
 
 import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
@@ -88,18 +89,22 @@ export class SupabaseController {
   ) {
     const tenant = await this.appService.getTenant(user!.id, id);
     if (tenant?.id) {
-      const tenantDto = {
+      const tenantDto: SupabaseTenantDTO = {
         id: tenant.id,
         name: tenant.name,
         status: tenant.status,
-        ffmpeglabStatus: tenant.ffmpeglabStatus,
+        serviceStatus: tenant.serviceStatus,
+        chartSource: tenant.chartSource,
+        chartVersion: tenant.chartVersion as string,
+        tenantChart: tenant.tenantChart as string,
+        bootstrapSQL: tenant.bootstrapSQL as string,
         ref: tenant.ref,
         region: tenant.region,
         created: tenant.created,
         created_at: tenant.created_at,
         user: tenant.user,
         updated: tenant.updated,
-      } as SupabaseTenantDTO;
+      };
       return tenantDto;
     }
   }
@@ -113,7 +118,7 @@ export class SupabaseController {
   ) {
     const tenant = await this.appService.getTenant(user!.id, params.id);
     if (tenant) {
-      tenant.ffmpeglabStatus = params.status;
+      tenant.serviceStatus = params.status;
       return await this.appService.updateTenant(tenant);
     }
     throw NotFoundException;
@@ -158,20 +163,18 @@ export class SupabaseController {
     return { redirectUri };
   }
 
-  @Get('platform/connect/project/:projectId')
+  @Post('platform/connect/project/:projectId') // was GET with :chart
   @ApiParam({ name: 'projectId' })
   async connectProject(
-    @Param('projectId') projectId,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+    @Param('projectId') projectId: string,
+    @Body() body: ConnectProjectDTO,
+    @SupabaseCtx('userClaims') user,
   ) {
-    const existingTenant = await this.appService.getTenant(user!.id, projectId);
-
-    if (existingTenant && existingTenant.ffmpeglabStatus === 'on') {
-      return { status: 'on' };
+    const existing = await this.appService.getTenant(user!.id, projectId);
+    if (existing && existing.serviceStatus === 'on') {
+      return { status: 'on', chartSource: existing.chartSource };
     }
-
-    await this.appService.createTenant(user!.id, projectId);
-
-    return { status: 'on' };
+    await this.appService.createTenant(user!.id, projectId, body);
+    return { status: 'on', chartSource: body.chartSource };
   }
 }

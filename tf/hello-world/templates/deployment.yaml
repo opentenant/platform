@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-hello
+  labels:
+    app: {{ .Release.Name }}-hello
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-hello
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-hello
+    spec:
+      containers:
+        - name: hello
+          image: hashicorp/http-echo:0.2.3
+          args: ["-text={{ .Values.message }}"]
+          ports:
+            - containerPort: 5678
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { cpu: 50m, memory: 32Mi }
