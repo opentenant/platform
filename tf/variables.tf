@@ -1,11 +1,5 @@
 variable "vault_address" {
-  description = <<-EOT
-    Vault base URL. The /v1 suffix is optional — it is stripped in the
-    module because the Terraform provider appends it internally. Defaults
-    to dev-mode Vault.
-  EOT
   type        = string
-  default     = "http://127.0.0.1:8200"
 }
 
 variable "vault_token" {
