@@ -38,7 +38,6 @@ export class TFService {
     this.activeRuns.set(key, true);
 
     const run: TfRunDTO = {
-      id: randomUUID(),
       clusterId: dto.clusterId,
       status: 'running',
       startedAt: Date.now(),
@@ -135,12 +134,12 @@ export class TFService {
     return await this.getRun(userId, n.identifiers[0].id);
   }
 
-  async updateRenderStatus(runId: string, status: TfRunStatus) {
+  async updateJobStatus(runId: string, status: TfRunStatus) {
     await this.tfRepo.update({ id: runId }, { status });
     return await this.tfRepo.findOneBy({ id: runId });
   }
 
-  async updateRenderProgress(runId: string, progress: number) {
+  async updateJobProgress(runId: string, progress: number) {
     await this.tfRepo.update({ id: runId }, { progress });
   }
 

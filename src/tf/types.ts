@@ -4,9 +4,6 @@ export type TfRunStatus = 'created' | 'running' | 'succeeded' | 'failed';
 
 export class TfRunDTO {
   @ApiProperty()
-  id: string;
-
-  @ApiProperty()
   clusterId: string;
 
   @ApiProperty({ enum: ['running', 'succeeded', 'failed'] })
