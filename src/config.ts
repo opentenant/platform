@@ -31,7 +31,6 @@ export const config = {
     task: process.env.TASK_QUEUE || 'task',
     name: process.env.TF_QUEUE || 'tf',
     logs: process.env.LOGS_QUEUE || 'logs',
-    file: process.env.FILE_QUEUE || 'file',
     isTaskRunner: process.env.IS_TASK_RUNNER === 'true' ? true : false,
     isTFRunner: process.env.IS_TF_RUNNER === 'true' ? true : false,
     isLogsRunner: process.env.IS_LOGS_RUNNER === 'true' ? true : false,
