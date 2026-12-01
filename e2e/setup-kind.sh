@@ -36,15 +36,16 @@ kubectl cluster-info --context "kind-${KIND_CLUSTER}" >/dev/null
 ok "kubectl context works"
 
 # ---- 2. ESO ----
+ESO_VERSION="${ESO_VERSION:-0.18.2}"   # any chart that serves external-secrets.io/v1
 if helm status external-secrets -n "$ESO_NAMESPACE" >/dev/null 2>&1; then
   log "ESO already installed"
 else
-  log "Installing External Secrets Operator..."
+  log "Installing/upgrading External Secrets Operator ${ESO_VERSION}..."
   helm repo add external-secrets https://charts.external-secrets.io >/dev/null 2>&1 || true
   helm repo update >/dev/null
-  helm install external-secrets external-secrets/external-secrets \
+  helm upgrade --install external-secrets external-secrets/external-secrets \
     --namespace "$ESO_NAMESPACE" --create-namespace \
-    --version 0.10.5 --set installCRDs=true --wait --timeout 5m
+    --version "$ESO_VERSION" --set installCRDs=true --wait --timeout 5m
 fi
 ok "ESO ready"
 
