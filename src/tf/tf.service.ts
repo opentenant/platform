@@ -5,7 +5,6 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import * as path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { ClusterRecord } from '../k8s/types';
 import { TerraformRunner } from './terraform';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -23,6 +22,7 @@ export class TFService {
   constructor(
     @InjectRepository(TF)
     private tfRepo: Repository<TF>,
+    @InjectRepository(LogPiece)
     private logRepo: Repository<LogPiece>,
     private readonly k8s: K8sService,
   ) {}
