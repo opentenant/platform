@@ -4,21 +4,17 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import * as vault from 'vault-client-typescript';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
-
-import { vaultClientConfig } from '../config';
 import { ClusterRecord } from '../k8s/types';
 import { TerraformRunner } from './terraform';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TF } from '../model/tf.entity';
-import { StartTfRunDTO, TfRunDTO } from './types';
+import { StartTfRunDTO, TfRunDTO, TfRunStatus } from './types';
 
 import { K8sService } from '../k8s/k8s.service';
-
-const secretsClient = new vault.SecretsApi(vaultClientConfig);
+import { LogPiece } from '../model/logpiece.entity';
 
 @Injectable()
 export class TFService {
@@ -27,10 +23,11 @@ export class TFService {
   constructor(
     @InjectRepository(TF)
     private tfRepo: Repository<TF>,
+    private logRepo: Repository<LogPiece>,
     private readonly k8s: K8sService,
   ) {}
 
-  async startRun(userId: string, dto: StartTfRunDTO): Promise<TfRunDTO> {
+  async startRun(userId: string, dto: StartTfRunDTO): Promise<TF | null> {
     const cluster = await this.k8s.readCluster(userId, dto.clusterId);
     if (!cluster.valid) throw new BadRequestException('cluster_invalid');
 
@@ -47,15 +44,14 @@ export class TFService {
       startedAt: Date.now(),
       output: '',
     };
-    await this.writeRun(userId, run);
 
-    void this.executeRun(userId, cluster, run, dto)
+    const newrun = await this.writeRun(userId, run);
+    this.executeRun(userId, cluster, run, dto)
       .catch((err) => console.error('[k8s] executeRun failed', err))
       .finally(() => {
         this.activeRuns.delete(key);
       });
-
-    return run;
+    return newrun;
   }
 
   private async executeRun(
@@ -113,47 +109,47 @@ export class TFService {
     }
   }
 
-  async getRun(userId: string, runId: string): Promise<TfRunDTO> {
+  async getRun(userId: string, runId: string): Promise<TF | null> {
     try {
-      return (
-        await secretsClient.kvV2Read(
-          `users/${userId}/k8s-tf-runs/${runId}`,
-          'secret',
-        )
-      ).data as TfRunDTO;
+      return await this.tfRepo.findOneBy({ user_id: userId, id: runId });
     } catch {
       throw new NotFoundException('run_not_found');
     }
   }
 
-  async listRuns(userId: string, clusterId?: string): Promise<TfRunDTO[]> {
-    const ids = await this.listKeys(`users/${userId}/k8s-tf-runs`);
-    const all = await Promise.all(
-      ids.map((id) => this.getRun(userId, id).catch(() => undefined)),
-    );
-    return (all.filter(Boolean) as TfRunDTO[]).filter(
-      (r) => !clusterId || r.clusterId === clusterId,
-    );
+  async listRuns(userId: string, clusterId?: string): Promise<TF[]> {
+    return await this.tfRepo.findBy({ user_id: userId, cluster: clusterId });
   }
 
-  private async writeRun(userId: string, run: TfRunDTO): Promise<void> {
-    await secretsClient.kvV2Write(
-      `users/${userId}/k8s-tf-runs/${run.id}`,
-      'secret',
-      { data: run },
-    );
+  private async writeRun(userId: string, run: TfRunDTO): Promise<TF | null> {
+    const n = await this.tfRepo.insert({
+      title: 'Run ' + run.clusterId,
+      status: 'created',
+      data: run,
+      public: run.public ? true : false,
+      user_id: userId,
+      progress: 0,
+      date: new Date().toISOString(),
+      result: {},
+    });
+    return await this.getRun(userId, n.identifiers[0].id);
   }
 
-  private async listKeys(prefix: string): Promise<string[]> {
-    try {
-      const r = await secretsClient.kvV2List(
-        prefix,
-        'secret',
-        vault.SecretsApiKvV2ListListEnum.TRUE,
-      );
-      return (r.keys ?? []).map((k) => k.replace(/\/$/, ''));
-    } catch {
-      return [];
-    }
+  async updateRenderStatus(runId: string, status: TfRunStatus) {
+    await this.tfRepo.update({ id: runId }, { status });
+    return await this.tfRepo.findOneBy({ id: runId });
+  }
+
+  async updateRenderProgress(runId: string, progress: number) {
+    await this.tfRepo.update({ id: runId }, { progress });
+  }
+
+  async appendLogs(runId: string, logs: string, userId: string, date: string) {
+    return await this.logRepo.insert({
+      logs,
+      tf: runId,
+      user_id: userId,
+      date,
+    });
   }
 }

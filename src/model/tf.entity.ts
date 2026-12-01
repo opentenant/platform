@@ -6,7 +6,7 @@ import {
   CreateDateColumn,
   Index,
 } from 'typeorm';
-import { TfRunResult, TfRunDTO } from '../tf/types';
+import type { TfRunResult, TfRunDTO, TfRunStatus } from '../tf/types';
 
 @Entity({ schema: 'tf', synchronize: false })
 export class TF {
@@ -22,11 +22,15 @@ export class TF {
   @Column()
   @Index()
   @ApiProperty()
-  project: string;
+  project?: string;
 
   @Column()
   @ApiProperty()
-  status: string;
+  status: TfRunStatus;
+
+  @Column()
+  @ApiProperty()
+  cluster: string;
 
   @Column()
   @Index()

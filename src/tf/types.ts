@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-export type TfRunStatus = 'running' | 'succeeded' | 'failed';
+export type TfRunStatus = 'created' | 'running' | 'succeeded' | 'failed';
 
 export class TfRunDTO {
   @ApiProperty()
@@ -29,6 +29,9 @@ export class TfRunDTO {
 
   @ApiProperty({ required: false })
   error?: string;
+
+  @ApiProperty()
+  public?: boolean;
 }
 
 export class StartTfRunDTO {

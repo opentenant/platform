@@ -1,8 +1,3 @@
-import fs from 'node:fs';
-// export const initSql = fs.readFileSync(
-//   __dirname.replace('dist', '').replace('src', '') + 'init.sql',
-//   'utf-8',
-// );
 export function createPostgresCredentials() {
   const user = `opentenant_${Date.now()}`;
   const password = generateSecurePassword();

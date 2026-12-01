@@ -5,6 +5,7 @@ import type { SupabaseContext } from '@supabase/server';
 import { supabaseEnv } from '../config';
 import { TFService } from './tf.service';
 import { StartTfRunDTO, TfRunDTO } from './types';
+import { TF } from '../model/tf.entity';
 
 @Controller('k8s')
 @UseGuards(withSupabase({ auth: 'user', env: supabaseEnv }))
@@ -17,7 +18,7 @@ export class TFController {
   startRun(
     @Body() body: StartTfRunDTO,
     @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
-  ): Promise<TfRunDTO> {
+  ): Promise<TF | null> {
     return this.service.startRun(user!.id, body);
   }
 
@@ -25,7 +26,7 @@ export class TFController {
   @ApiResponse({ type: [TfRunDTO] })
   listRuns(
     @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
-  ): Promise<TfRunDTO[]> {
+  ): Promise<TF[]> {
     return this.service.listRuns(user!.id);
   }
 
@@ -35,7 +36,7 @@ export class TFController {
   getRun(
     @Param('runId') runId: string,
     @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
-  ): Promise<TfRunDTO> {
+  ): Promise<TF | null> {
     return this.service.getRun(user!.id, runId);
   }
 }
