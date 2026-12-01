@@ -30,11 +30,6 @@ export class TfRunDTO {
 
   @ApiProperty()
   public?: boolean;
-}
-
-export class StartTfRunDTO {
-  @ApiProperty()
-  clusterId: string;
 
   @ApiProperty({ required: false, example: 'v0.4.1' })
   imageTag?: string;

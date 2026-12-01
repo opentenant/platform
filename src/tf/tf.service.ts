@@ -8,7 +8,7 @@ import { TerraformRunner } from './terraform';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TF } from '../model/tf.entity';
-import { StartTfRunDTO, TfRunDTO, TfRunStatus } from './types';
+import { TfRunDTO, TfRunStatus } from './types';
 
 import { K8sService } from '../k8s/k8s.service';
 import { LogPiece } from '../model/logpiece.entity';
@@ -25,7 +25,7 @@ export class TFService {
     private readonly k8s: K8sService,
   ) {}
 
-  async createRun(userId: string, dto: StartTfRunDTO): Promise<TF | null> {
+  async createRun(userId: string, dto: TfRunDTO): Promise<TF | null> {
     const cluster = await this.k8s.readCluster(userId, dto.clusterId);
     if (!cluster.valid) throw new BadRequestException('cluster_invalid');
 
@@ -36,6 +36,7 @@ export class TFService {
     this.activeRuns.set(key, true);
 
     const run: TfRunDTO = {
+      ...dto,
       clusterId: dto.clusterId,
       status: 'created',
       startedAt: Date.now(),
@@ -61,7 +62,7 @@ export class TFService {
   async writeRun(userId: string, run: TfRunDTO): Promise<TF | null> {
     const n = await this.tfRepo.insert({
       title: 'Run ' + run.clusterId,
-      status: 'running',
+      status: run.status,
       data: run,
       cluster: run.clusterId,
       public: run.public ? true : false,

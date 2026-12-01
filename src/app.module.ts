@@ -22,7 +22,6 @@ import { PgmqModule } from 'nestjs-pgmq';
       type: 'postgres',
       ...config.db,
     }),
-    TypeOrmModule.forFeature([Users]),
     PgmqModule.forRootAsync({
       useFactory: () => ({
         connection: config.db,
@@ -38,6 +37,7 @@ import { PgmqModule } from 'nestjs-pgmq';
     PgmqModule.registerQueue({
       name: config.queue.task,
     }),
+    TypeOrmModule.forFeature([Users]),
     K8sModule,
     TFModule,
   ],

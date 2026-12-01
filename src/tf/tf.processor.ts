@@ -2,7 +2,7 @@ import { Processor, Process } from 'nestjs-pgmq';
 import { config } from '../config';
 import type { PgmqJob } from 'nestjs-pgmq';
 import { InjectQueue, PgmqQueue } from 'nestjs-pgmq';
-import { StartTfRunDTO, TfRunDTO } from './types';
+import { TfRunDTO, TfRunResult } from './types';
 import { TFService } from './tf.service';
 import { TerraformRunner } from './terraform';
 import { K8sService } from '../k8s/k8s.service';
@@ -41,7 +41,11 @@ export class TFProcessor {
       await this.tfService.updateRunStatus(tfId, 'running');
       const cluster = await this.k8s.readCluster(userId, run.cluster);
 
-      await this.executeRun(userId, cluster, run.data, run.data);
+      const result = await this.executeRun(userId, cluster, run.data, tfId);
+      run.data.exitCode = result?.exitCode;
+      run.status = result?.exitCode === 0 ? 'succeeded' : 'failed';
+      await this.tfService.updateRunStatus(tfId, 'succeeded');
+
       if (taskId) {
         await this.taskQueue.add('task-complete', {
           taskId,
@@ -76,12 +80,13 @@ export class TFProcessor {
       }
     }
   }
+
   private async executeRun(
     userId: string,
     cluster: ClusterRecord,
     run: TfRunDTO,
-    dto: StartTfRunDTO,
-  ): Promise<void> {
+    tfId: string,
+  ): Promise<TfRunResult | undefined> {
     try {
       const modulePath = process.env.TF_MODULE_PATH;
       if (!modulePath) throw new Error('TF_MODULE_PATH not set');
@@ -89,45 +94,44 @@ export class TFProcessor {
       const workDir = path.join(
         process.env.TF_WORK_DIR || path.join(process.cwd(), '.tf-runs'),
         userId,
-        dto.clusterId,
+        run.clusterId,
       );
-
-      // Debounced flush so GET /runs/:id shows near-real-time progress.
-      let lastFlush = 0;
-      const flush = () => {
-        const now = Date.now();
-        if (now - lastFlush < 2000) return;
-        lastFlush = now;
-        void this.tfService.writeRun(userId, run).catch(() => undefined);
-      };
 
       const result = await this.tf.run({
         modulePath,
         workDir,
         kubeconfig: cluster.kubeconfig,
         vars: {
-          image_tag: dto.imageTag ?? '',
+          image_tag: run.imageTag ?? '',
         },
         stateKey: cluster.id,
-        planOnly: !!dto.planOnly,
+        planOnly: !!run.planOnly,
         timeoutMs: 30 * 60 * 1000,
-        onLog: (chunk) => {
-          run.output = ((run.output ?? '') + chunk).slice(-64 * 1024);
-          console.log(chunk);
-          flush();
+        onLog: (logs) => {
+          run.output = ((run.output ?? '') + logs).slice(-64 * 1024);
+          this.logsQueue.add('logs', {
+            tfId,
+            logs,
+            userId,
+            date: new Date().toISOString(),
+          });
         },
       });
-
-      run.exitCode = result.exitCode;
-      run.status = result.exitCode === 0 ? 'succeeded' : 'failed';
+      return result;
     } catch (err) {
       run.status = 'failed';
       run.error = String(err);
     } finally {
       run.finishedAt = Date.now();
-      await this.tfService
-        .writeRun(userId, run)
-        .catch((err) => console.error('[k8s] final run write failed', err));
+      await this.tfService.writeRun(userId, run).catch((err) => {
+        console.error('[k8s] final run write failed', err);
+        this.logsQueue.add('logs', {
+          tfId,
+          logs: '[k8s] final run write failed: ' + err?.toString(),
+          userId,
+          date: new Date().toISOString(),
+        });
+      });
     }
   }
 }
