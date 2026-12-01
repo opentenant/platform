@@ -52,6 +52,8 @@ export const vaultClientConfig = new vault.Configuration({
   },
 });
 
+export const vaultAddress = process.env.VAULT_ADDR
+
 export const supabaseEnv = {
   url: SUPABASE_URL,
   publishableKeys: {
