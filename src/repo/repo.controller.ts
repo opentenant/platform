@@ -15,7 +15,7 @@ import { ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
 import { supabaseEnv, config as appConfig } from '../config';
 import { CreatePipelineDTO, PipelineConfig, UpdatePipelineDTO } from '../types';
-import { PipelineService } from './pipeline.service';
+import { PipelineService } from './repo.service';
 import { getGitAdapter } from 'git-adapter';
 import type { Platform } from 'git-adapter';
 import { githubOAuthClient } from '../git/github-auth';

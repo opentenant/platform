@@ -59,6 +59,8 @@ poll_run() {
       succeeded) echo "$resp"; return 0 ;;
       failed)    echo "$resp" >&2; fail "terraform run failed" ;;
       running)   sleep 3 ;;
+      queue)   sleep 3 ;;
+      created)   sleep 3 ;;
       *)         fail "unknown run status: ${status:-<empty>}" ;;
     esac
   done

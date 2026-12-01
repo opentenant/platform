@@ -44,51 +44,6 @@ export class ClusterDTO {
   lastValidatedAt: number;
 }
 
-export type TfRunStatus = 'running' | 'succeeded' | 'failed';
-
-export class TfRunDTO {
-  @ApiProperty()
-  id: string;
-
-  @ApiProperty()
-  clusterId: string;
-
-  @ApiProperty({ enum: ['running', 'succeeded', 'failed'] })
-  status: TfRunStatus;
-
-  @ApiProperty()
-  startedAt: number;
-
-  @ApiProperty({ required: false })
-  finishedAt?: number;
-
-  @ApiProperty({ required: false })
-  exitCode?: number;
-
-  @ApiProperty({
-    required: false,
-    description: 'Tail of stdout/stderr, truncated to the last 64 KiB.',
-  })
-  output?: string;
-
-  @ApiProperty({ required: false })
-  error?: string;
-}
-
-export class StartTfRunDTO {
-  @ApiProperty()
-  clusterId: string;
-
-  @ApiProperty({ required: false, example: 'v0.4.1' })
-  imageTag?: string;
-
-  @ApiProperty({
-    required: false,
-    description: 'Run `terraform plan` only. Non-zero exit = drift or error.',
-  })
-  planOnly?: boolean;
-}
-
 export interface KubeconfigDoc {
   'current-context': string;
   clusters: {

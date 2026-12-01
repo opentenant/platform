@@ -7,10 +7,11 @@ networks:
 volumes:
   # NEW — Terraform state + provider plugins for every (user, cluster) pair.
   # Must survive restarts; without it every apply re-creates every tenant.
+  # Better use s3 by setting TF_STATE_S3_BUCKET
   terraform-state:
 
 services:
-  opentenant-platform:
+  opentenant-api:
     image: opentenant/platform
     restart: unless-stopped                                    # NEW
     init: true                                                 # NEW — see note 1
@@ -20,7 +21,71 @@ services:
     ports:
       - "${PLATFORM_PORT:-7001}:${PLATFORM_PORT:-7001}"        # FIX — default only
     environment:
+      - DB_HOST=${DB_HOST}
+      - DB_USER=${DB_USER}
+      - DB_PORT=${DB_PORT}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+      - SUPA_CONNECT_CLIENT_ID=${SUPA_CONNECT_CLIENT_ID}
+      - SUPA_CONNECT_CLIENT_SECRET=${SUPA_CONNECT_CLIENT_SECRET}
+      - VAULT_URL=${VAULT_URL}
+      - VAULT_ADDR=${VAULT_ADDR}
+      - VAULT_TOKEN=${VAULT_TOKEN}
+      - PLATFORM_HOST=${PLATFORM_HOST}
+      - WEBAPP_HOST=${WEBAPP_HOST}
+      - COOKIE_SECRET=${COOKIE_SECRET}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SECRET_KEY=${SUPABASE_SECRET_KEY}
+      - SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}
+      - SUPABASE_JWKS_URL=${SUPABASE_JWKS_URL}
+      - GITHUB_CLIENT_ID=${GITHUB_CLIENT_ID}
+      - GITHUB_APP_ID=${GITHUB_APP_ID}
+      - GITHUB_APP_SLUG=${GITHUB_APP_SLUG}
+      - GITHUB_CLIENT_SECRET=${GITHUB_CLIENT_SECRET}
+      # NOTE — must point at a path mounted below. The mount at the end of
+      # this service uses /run/secrets/github-app.pem as the container
+      # target, so set GITHUB_APP_PRIVATE_KEY_PATH=/run/secrets/github-app.pem
+      # in .env. The original line is kept as-is so nothing here is removed.
+      - GITHUB_APP_PRIVATE_KEY_PATH=${GITHUB_APP_PRIVATE_KEY_PATH}
+      - GITLAB_CLIENT_SECRET=${GITLAB_CLIENT_SECRET}
+      - GITLAB_CLIENT_ID=${GITLAB_CLIENT_ID}
+      - GITLAB_APP_ID=${GITLAB_APP_ID}
+      - GITLAB_APP_SLUG=${GITLAB_APP_SLUG}
+      - GITHUB_WEBHOOK_SECRET=${GITHUB_WEBHOOK_SECRET}
+      - GITLAB_WEBHOOK_SECRET=${GITLAB_WEBHOOK_SECRET}
+      - CUSTOM_GITLAB_HOST=${CUSTOM_GITLAB_HOST}
+      - GITHUB_USER_AGENT=${GITHUB_USER_AGENT}
+      - GITLAB_COM_AGENT_USER=${GITLAB_COM_AGENT_USER}
+      - GITLAB_AGENT_USER=${GITLAB_AGENT_USER}
 
+      # NEW — optional git-provider tuning. Defaults match the code; exposed
+      # here so they can be overridden from .env without editing the file.
+      - GITHUB_TOKEN_EXPIRE_TIME=${GITHUB_TOKEN_EXPIRE_TIME:-28800}
+      - GITLAB_TOKEN_EXPIRE_TIME=${GITLAB_TOKEN_EXPIRE_TIME:-7200}
+      - GITLAB_HOST=${GITLAB_HOST:-https://gitlab.com}
+
+  opentenant-logs:
+    image: opentenant/platform
+    restart: unless-stopped                                    # NEW
+    init: true                                                 # NEW — see note 1
+    depends_on:                                                # NEW — see note 2
+      opentenant-vault:
+        condition: service_healthy
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_USER=${DB_USER}
+      - DB_PORT=${DB_PORT}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+      - IS_LOGS_RUNNER=true
+  opentenant-tf:
+    image: opentenant/platform
+    restart: unless-stopped                                    # NEW
+    init: true                                                 # NEW — see note 1
+    depends_on:                                                # NEW — see note 2
+      opentenant-vault:
+        condition: service_healthy
+    environment:
       - DB_HOST=${DB_HOST}
       - DB_USER=${DB_USER}
       - DB_PORT=${DB_PORT}
@@ -83,6 +148,7 @@ services:
       # Exec blocks let terraform execute arbitrary commands inside this
       # container, which has VAULT_TOKEN in its environment.
       # - K8S_ALLOW_EXEC_PLUGINS=true
+      - IS_TF_RUNNER=true
 
     networks:
       - isolated
@@ -94,14 +160,6 @@ services:
 
       # NEW — Terraform state + provider plugin cache. Persistent.
       - terraform-state:/app/.tf-runs
-
-      # NEW — GitHub App PEM. The env var above already references a path;
-      # nothing was ever mounted there before, so createAppJWT() failed
-      # with 'GITHUB_APP_PRIVATE_KEY_PATH is set but file could not be read'.
-      # Read-only. If the file does not exist on the host, docker creates
-      # an empty *directory* at that path and signing fails with EISDIR —
-      # `touch secrets/github-app.pem` before `compose up`.
-      - ./secrets/github-app.pem:/run/secrets/github-app.pem:ro
 
   opentenant-vault:
     image: hashicorp/vault

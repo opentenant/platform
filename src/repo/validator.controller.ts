@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Post } from '@nestjs/common';
-import { PipelineService } from './pipeline.service';
+import { PipelineService } from './repo.service';
 import { ApiParam } from '@nestjs/swagger';
 
 @Controller('validator')

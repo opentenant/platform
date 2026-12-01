@@ -1,5 +1,7 @@
 import * as vault from 'vault-client-typescript';
 import { Users } from './model/user.entity';
+import { TF } from './model/tf.entity';
+import { LogPiece } from './model/logpiece.entity';
 
 export const SUPABASE_PLATFORM = 'https://api.supabase.com/';
 
@@ -14,8 +16,16 @@ export const config = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    entities: [Users],
+    entities: [Users, TF, LogPiece],
     synchronize: false,
+  },
+  queue: {
+    task: process.env.TASK_QUEUE || 'task',
+    name: process.env.TF_QUEUE || 'tf',
+    logs: process.env.LOGS_QUEUE || 'logs',
+    isTaskRunner: process.env.IS_TASK_RUNNER === 'true' ? true : false,
+    isTFRunner: process.env.IS_TF_RUNNER === 'true' ? true : false,
+    isLogsRunner: process.env.IS_LOGS_RUNNER === 'true' ? true : false,
   },
   clientId: process.env.SUPA_CONNECT_CLIENT_ID,
   clientSecret: process.env.SUPA_CONNECT_CLIENT_SECRET,
@@ -61,7 +71,7 @@ export const supabaseEnv = {
     default: SUPABASE_PUBLISHABLE_KEY,
   },
   secretKeys: { default: SUPABASE_SECRET_KEY as string },
-  jwks: new URL(SUPABASE_JWKS_URL as string),
+  jwks: SUPABASE_JWKS_URL ? new URL(SUPABASE_JWKS_URL as string) : undefined,
 };
 
 export default {};

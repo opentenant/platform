@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Users } from '../model/user.entity';
 import { Repository } from 'typeorm';
-import { PipelineService } from '../pipelines/pipeline.service';
+import { PipelineService } from '../repo/repo.service';
 
 import { githubOAuthClient } from './github-auth';
 import { SupabaseContext } from '@supabase/server';

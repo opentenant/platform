@@ -4,7 +4,7 @@ import { PLATFORM_HOST } from '../config';
 import * as fs from 'fs';
 
 // ── GitHub App credentials ──────────────────────────────────────────
-export const GITHUB_APP_SLUG = process.env.GITHUB_APP_SLUG as string; // e.g. "ffmpeglab"
+export const GITHUB_APP_SLUG = process.env.GITHUB_APP_SLUG as string;
 export const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID as string;
 export const GITHUB_APP_ID = process.env.GITHUB_APP_ID as string;
 

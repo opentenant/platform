@@ -31,7 +31,7 @@ import { SupabaseContext } from '@supabase/server';
 const secretsClient = new vault.SecretsApi(vaultClientConfig);
 const oauth2Client = new ClientOAuth2(config);
 @Injectable()
-export class SupabaseService {
+export class TenantService {
   constructor(
     @InjectRepository(Users)
     private userRepo: Repository<Users>,

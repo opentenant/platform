@@ -16,7 +16,7 @@ import {
 import ClientOAuth2 from 'client-oauth2';
 import { createInstallationAccessToken } from '../git/github-auth';
 import { gitlabOAuthClient } from '../git/gitlab-auth';
-import { SupabaseService } from '../supabase/supabase.service';
+import { TenantService } from '../tenant/tenant.service';
 import { DirEntry, getGitAdapter, Platform } from 'git-adapter';
 import { config as appConfig } from '../config';
 const secretsClient = new vault.SecretsApi(vaultClientConfig);
@@ -28,7 +28,7 @@ function encodeRepoKey(repoFullName: string): string {
 @Injectable()
 export class PipelineService {
   // ---- inject AppService ----
-  constructor(private readonly appService: SupabaseService) {}
+  constructor(private readonly appService: TenantService) {}
 
   // ---- session handling ----
   async getSessionForUser(

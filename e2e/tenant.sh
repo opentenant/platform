@@ -95,11 +95,15 @@ RUN_JSON=$(call_api POST "/k8s/terraform/runs" \
   "{\"clusterId\":\"${CLUSTER_ID}\"}")
 RUN_ID=$(echo "$RUN_JSON" | jget '.id')
 [[ -n "$RUN_ID" ]] || fail "no run id returned"
-ok "run started: ${RUN_ID}"
+RUN_JSON_2=$(call_api PUT "/k8s/terraform/runs" \
+  "{\"id\":\"${RUN_ID}\"}")
+RUN_ID_2=$(echo "$RUN_JSON_2" | jget '.id')
+ok "run started: ${RUN_ID_2}"
+
 
 # ---- 4. Wait for completion ----
 log "⏳ Waiting for terraform run..."
-FINAL=$(poll_run "$RUN_ID" 120)
+FINAL=$(poll_run "$RUN_ID" 40)
 ok "terraform run succeeded (exit 0)"
 
 # ---- 5. Verify cluster state ----

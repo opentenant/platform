@@ -9,7 +9,7 @@ import {
   Session,
   UseGuards,
 } from '@nestjs/common';
-import { SupabaseService } from './supabase.service';
+import { TenantService } from './tenant.service';
 import ClientOAuth2 from 'client-oauth2';
 import { config, supabaseEnv } from '../config';
 import {
@@ -39,8 +39,8 @@ const oauth2Client = new ClientOAuth2(config);
   }),
 )
 @ApiBearerAuth('user')
-export class SupabaseController {
-  constructor(private readonly appService: SupabaseService) {}
+export class TenantController {
+  constructor(private readonly appService: TenantService) {}
 
   @Get('platform/me')
   @ApiResponse({ type: SupabaseCtx['userClaims'] })

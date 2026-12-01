@@ -14,7 +14,7 @@ import * as crypto from 'crypto';
 
 import { supabaseEnv, config, WEBAPP_BASE } from '../config';
 import { ConnectRedirectResponseDTO } from '../types';
-import { PipelineService } from '../pipelines/pipeline.service';
+import { PipelineService } from '../repo/repo.service';
 import { GITLAB_HOST, gitlabOAuthClient } from './gitlab-auth';
 import { Users } from '../model/user.entity';
 import { Repository } from 'typeorm';

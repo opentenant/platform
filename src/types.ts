@@ -1,5 +1,5 @@
 import { V1ProjectWithDatabaseResponseStatus } from 'supabase-management-js';
-import { getProject } from './supabase/supabase';
+import { getProject } from './tenant/supabase';
 import { ApiProperty } from '@nestjs/swagger';
 import type { Platform } from 'git-adapter';
 
