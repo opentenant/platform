@@ -8,11 +8,6 @@ terraform {
 }
 
 locals {
-  # The Node vault-client-typescript expects /v1 in its basePath and the
-  # platform therefore sets VAULT_URL=http://host:1234/v1. The Terraform
-  # Vault provider appends /v1 internally and must NOT receive it in the
-  # address. Normalise so either form works. Fall back to the dev-mode
-  # default if VAULT_URL was empty or unset.
   vault_address_normalized = var.vault_address 
 }
 

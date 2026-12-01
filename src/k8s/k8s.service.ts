@@ -205,7 +205,7 @@ export class K8sService {
         workDir,
         kubeconfig: cluster.kubeconfig,
         vars: {
-          vault_address: process.env.VAULT_URL ?? '',
+          vault_address: process.env.VAULT_ADDR ?? '',
           vault_token: process.env.VAULT_TOKEN ?? '',
           tenant_mount: process.env.TENANT_MOUNT ?? 'secret',
           tenant_prefix: process.env.TENANT_PREFIX ?? 'tenants',
