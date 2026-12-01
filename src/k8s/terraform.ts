@@ -36,6 +36,7 @@ export class TerraformRunner {
 
     const env: NodeJS.ProcessEnv = {
       KUBECONFIG: kubeconfigPath,
+      TF_VAR_kubeconfig_path: kubeconfigPath,
       TF_IN_AUTOMATION: '1',
       TF_INPUT: '0',
       TF_CLI_ARGS: '-no-color',
