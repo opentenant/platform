@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { vaultAddress, vaultClientConfig, vaultToken } from '../config';
 
 export interface TfRunOptions {
   modulePath: string;
@@ -39,10 +40,17 @@ export class TerraformRunner {
       TF_IN_AUTOMATION: '1',
       TF_INPUT: '0',
       TF_CLI_ARGS: '-no-color',
+      TF_VAR_vault_address: vaultAddress,
+      TF_VAR_vault_token: vaultToken,
+      TF_VAR_tenant_mount: process.env.TENANT_MOUNT ?? 'secret',
+      TF_VAR_tenant_prefix: process.env.TENANT_PREFIX ?? 'tenants',
+      TF_VAR_namespace_prefix: process.env.NAMESPACE_PREFIX ?? 'opentenant-',
+      TF_VAR_cluster_secret_store_name:
+        process.env.CLUSTER_SECRET_STORE_NAME ?? 'vault-backend',
     };
-    for (const [k, v] of Object.entries(opts.vars)) {
-      env[`TF_VAR_${k}`] = v;
-    }
+    // for (const [k, v] of Object.entries(opts.vars)) {
+    //   env[`TF_VAR_${k}`] = v;
+    // }
 
     let output = '';
     const onData = (chunk: string) => {

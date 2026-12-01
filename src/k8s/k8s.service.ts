@@ -9,7 +9,7 @@ import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { KubeConfig, VersionApi } from '@kubernetes/client-node';
 
-import { vaultClientConfig } from '../config';
+import { vaultAddress, vaultClientConfig } from '../config';
 import {
   ClusterDTO,
   ClusterRecord,
@@ -205,13 +205,6 @@ export class K8sService {
         workDir,
         kubeconfig: cluster.kubeconfig,
         vars: {
-          vault_address: process.env.VAULT_ADDR as string,
-          vault_token: process.env.VAULT_TOKEN  as string,
-          tenant_mount: process.env.TENANT_MOUNT ?? 'secret',
-          tenant_prefix: process.env.TENANT_PREFIX ?? 'tenants',
-          namespace_prefix: process.env.NAMESPACE_PREFIX ?? 'opentenant-',
-          cluster_secret_store_name:
-            process.env.CLUSTER_SECRET_STORE_NAME ?? 'vault-backend',
           image_tag: dto.imageTag ?? '',
         },
         planOnly: !!dto.planOnly,
