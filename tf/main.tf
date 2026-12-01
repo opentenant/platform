@@ -16,6 +16,22 @@ provider "vault" {
   token   = var.vault_token
 }
 
+variable "kubeconfig_path" {
+  type        = string
+  description = "Path to the kubeconfig for the target cluster"
+}
+
+provider "kubernetes" {
+  config_path = var.kubeconfig_path
+}
+
+provider "helm" {
+  # helm provider v3 takes kubernetes as an attribute, not a block
+  kubernetes = {
+    config_path = var.kubeconfig_path
+  }
+}
+
 locals {
   tenant_root = trim(var.tenant_prefix, "/")
 
