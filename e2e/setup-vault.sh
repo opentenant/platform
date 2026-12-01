@@ -26,7 +26,7 @@ echo $(vault_cmd secrets list -format=json)
 # read  → tenant record contents (ESO extract)
 # list  → walk tenants/<userId>/ (TF two-pass listing)
 vault_cmd policy write opentenant-e2e - >/dev/null <<EOF
-path "${MOUNT}/data/${PREFIX}/*"   { capabilities = ["read"] }
+path "${MOUNT}/data/${PREFIX}/*"   { capabilities = ["read", "list"] }
 path "${MOUNT}/metadata/${PREFIX}/*" { capabilities = ["read", "list"] }
 EOF
 ok "policy opentenant-e2e written"
