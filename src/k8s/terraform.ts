@@ -47,9 +47,9 @@ export class TerraformRunner {
       TF_VAR_cluster_secret_store_name:
         process.env.CLUSTER_SECRET_STORE_NAME ?? 'vault-backend',
     };
-    // for (const [k, v] of Object.entries(opts.vars)) {
-    //   env[`TF_VAR_${k}`] = v;
-    // }
+    for (const [k, v] of Object.entries(opts.vars)) {
+      env[`TF_VAR_${k}`] = v;
+    }
 
     let output = '';
     const onData = (chunk: string) => {
