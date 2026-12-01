@@ -125,6 +125,7 @@ export class TFService {
       title: 'Run ' + run.clusterId,
       status: 'created',
       data: run,
+      cluster: run.clusterId,
       public: run.public ? true : false,
       user_id: userId,
       progress: 0,
@@ -134,12 +135,12 @@ export class TFService {
     return await this.getRun(userId, n.identifiers[0].id);
   }
 
-  async updateJobStatus(runId: string, status: TfRunStatus) {
+  async updateRunStatus(runId: string, status: TfRunStatus) {
     await this.tfRepo.update({ id: runId }, { status });
     return await this.tfRepo.findOneBy({ id: runId });
   }
 
-  async updateJobProgress(runId: string, progress: number) {
+  async updateRunProgress(runId: string, progress: number) {
     await this.tfRepo.update({ id: runId }, { progress });
   }
 
