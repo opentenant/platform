@@ -123,7 +123,7 @@ export class TFService {
   private async writeRun(userId: string, run: TfRunDTO): Promise<TF | null> {
     const n = await this.tfRepo.insert({
       title: 'Run ' + run.clusterId,
-      status: 'created',
+      status: 'running',
       data: run,
       cluster: run.clusterId,
       public: run.public ? true : false,

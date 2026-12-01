@@ -20,8 +20,6 @@ import { ClusterDTO, RegisterClusterDTO } from './types';
 export class K8sController {
   constructor(private readonly service: K8sService) {}
 
-  // ---- clusters ----
-
   @Post('clusters')
   @ApiResponse({ type: ClusterDTO })
   registerCluster(
