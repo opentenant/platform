@@ -24,6 +24,12 @@ export class TerraformRunner {
     await fs.mkdir(opts.workDir, { recursive: true, mode: 0o700 });
     await this.syncModule(opts.modulePath, opts.workDir);
 
+    const pluginCacheDir = process.env.TF_PLUGIN_CACHE_DIR;
+
+    if (pluginCacheDir) {
+      await fs.mkdir(pluginCacheDir, { recursive: true, mode: 0o700 });
+    }
+
     const kubeconfigPath = path.join(opts.workDir, '.kubeconfig');
     await fs.writeFile(kubeconfigPath, opts.kubeconfig, { mode: 0o600 });
 

@@ -89,7 +89,8 @@ export class SupabaseService {
         await secretsClient.kvV2Read(`tenants/${userId}/${projectId}`, 'secret')
       ).data as SupabaseTenant;
     } catch (error) {
-      console.error('tenant not found', error);
+      // console.error('tenant not found', error);
+      // 404 is the normal "not provisioned yet" signal, not an error.
     }
   }
 
