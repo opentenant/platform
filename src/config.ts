@@ -20,14 +20,6 @@ export const config = {
     synchronize: false,
   },
   queue: {
-    db: {
-      host: process.env.QUEUE_DB_HOST,
-      port: parseInt(process.env.QUEUE_DB_PORT || '5432', 10),
-      username: process.env.QUEUE_DB_USER,
-      user: process.env.QUEUE_DB_USER,
-      password: process.env.QUEUE_DB_PASSWORD,
-      database: process.env.QUEUE_DB_NAME,
-    },
     task: process.env.TASK_QUEUE || 'task',
     name: process.env.TF_QUEUE || 'tf',
     logs: process.env.LOGS_QUEUE || 'logs',

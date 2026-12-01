@@ -8,7 +8,7 @@ import { TerraformRunner } from './terraform';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TF } from '../model/tf.entity';
-import { TfRunDTO, TfRunStatus } from './types';
+import { TfRunDTO, TfRunResult, TfRunStatus } from './types';
 
 import { K8sService } from '../k8s/k8s.service';
 import { LogPiece } from '../model/logpiece.entity';
@@ -43,7 +43,7 @@ export class TFService {
       output: '',
     };
 
-    const newrun = await this.writeRun(userId, run);
+    const newrun = await this.insertRun(userId, run);
     return newrun;
   }
 
@@ -59,7 +59,7 @@ export class TFService {
     return await this.tfRepo.findBy({ user_id: userId, cluster: clusterId });
   }
 
-  async writeRun(userId: string, run: TfRunDTO): Promise<TF | null> {
+  async insertRun(userId: string, run: TfRunDTO): Promise<TF | null> {
     const n = await this.tfRepo.insert({
       title: 'Run ' + run.clusterId,
       status: run.status,
@@ -72,6 +72,20 @@ export class TFService {
       result: {},
     });
     return await this.getRun(userId, n.identifiers[0].id);
+  }
+
+  async writeRunResult(
+    userId: string,
+    runId: string,
+    result: TfRunResult,
+  ): Promise<TF | null> {
+    const n = await this.tfRepo.update(
+      { id: runId },
+      {
+        result,
+      },
+    );
+    return await this.getRun(userId, runId);
   }
 
   async updateRunStatus(runId: string, status: TfRunStatus) {

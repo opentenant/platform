@@ -42,9 +42,18 @@ export class TFProcessor {
       const cluster = await this.k8s.readCluster(userId, run.cluster);
 
       const result = await this.executeRun(userId, cluster, run.data, tfId);
+
+      if (!result) {
+        throw new Error('no_result');
+      }
+
       run.data.exitCode = result?.exitCode;
+
       run.status = result?.exitCode === 0 ? 'succeeded' : 'failed';
-      await this.tfService.updateRunStatus(tfId, 'succeeded');
+
+      await this.tfService.updateRunStatus(tfId, run.status);
+
+      await this.tfService.writeRunResult(userId, tfId, result);
 
       if (taskId) {
         await this.taskQueue.add('task-complete', {
@@ -87,51 +96,35 @@ export class TFProcessor {
     run: TfRunDTO,
     tfId: string,
   ): Promise<TfRunResult | undefined> {
-    try {
-      const modulePath = process.env.TF_MODULE_PATH;
-      if (!modulePath) throw new Error('TF_MODULE_PATH not set');
+    const modulePath = process.env.TF_MODULE_PATH;
+    if (!modulePath) throw new Error('TF_MODULE_PATH not set');
 
-      const workDir = path.join(
-        process.env.TF_WORK_DIR || path.join(process.cwd(), '.tf-runs'),
-        userId,
-        run.clusterId,
-      );
+    const workDir = path.join(
+      process.env.TF_WORK_DIR || path.join(process.cwd(), '.tf-runs'),
+      userId,
+      run.clusterId,
+    );
 
-      const result = await this.tf.run({
-        modulePath,
-        workDir,
-        kubeconfig: cluster.kubeconfig,
-        vars: {
-          image_tag: run.imageTag ?? '',
-        },
-        stateKey: cluster.id,
-        planOnly: !!run.planOnly,
-        timeoutMs: 30 * 60 * 1000,
-        onLog: (logs) => {
-          run.output = ((run.output ?? '') + logs).slice(-64 * 1024);
-          this.logsQueue.add('logs', {
-            tfId,
-            logs,
-            userId,
-            date: new Date().toISOString(),
-          });
-        },
-      });
-      return result;
-    } catch (err) {
-      run.status = 'failed';
-      run.error = String(err);
-    } finally {
-      run.finishedAt = Date.now();
-      await this.tfService.writeRun(userId, run).catch((err) => {
-        console.error('[k8s] final run write failed', err);
+    const result = await this.tf.run({
+      modulePath,
+      workDir,
+      kubeconfig: cluster.kubeconfig,
+      vars: {
+        image_tag: run.imageTag ?? '',
+      },
+      stateKey: cluster.id,
+      planOnly: !!run.planOnly,
+      timeoutMs: 30 * 60 * 1000,
+      onLog: (logs) => {
+        run.output = ((run.output ?? '') + logs).slice(-64 * 1024);
         this.logsQueue.add('logs', {
           tfId,
-          logs: '[k8s] final run write failed: ' + err?.toString(),
+          logs,
           userId,
           date: new Date().toISOString(),
         });
-      });
-    }
+      },
+    });
+    return result;
   }
 }
