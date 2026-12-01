@@ -1,5 +1,7 @@
 import * as vault from 'vault-client-typescript';
 import { Users } from './model/user.entity';
+import { TF } from './model/tf.entity';
+import { LogPiece } from './model/logpiece.entity';
 
 export const SUPABASE_PLATFORM = 'https://api.supabase.com/';
 
@@ -14,8 +16,26 @@ export const config = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    entities: [Users],
+    entities: [Users, TF, LogPiece],
     synchronize: false,
+  },
+  queue: {
+    db: {
+      host: process.env.QUEUE_DB_HOST,
+      port: parseInt(process.env.QUEUE_DB_PORT || '5432', 10),
+      username: process.env.QUEUE_DB_USER,
+      user: process.env.QUEUE_DB_USER,
+      password: process.env.QUEUE_DB_PASSWORD,
+      database: process.env.QUEUE_DB_NAME,
+    },
+    task: process.env.TASK_QUEUE || 'task',
+    name: process.env.RENDER_QUEUE || 'render',
+    logs: process.env.LOGS_QUEUE || 'logs',
+    file: process.env.FILE_QUEUE || 'file',
+    isTaskRunner: process.env.IS_TASK_RUNNER === 'true' ? true : false,
+    isRenderRunner: process.env.IS_RENDER_RUNNER === 'true' ? true : false,
+    isLogsRunner: process.env.IS_LOGS_RUNNER === 'true' ? true : false,
+    isFileRunner: process.env.IS_FILE_RUNNER === 'true' ? true : false,
   },
   clientId: process.env.SUPA_CONNECT_CLIENT_ID,
   clientSecret: process.env.SUPA_CONNECT_CLIENT_SECRET,

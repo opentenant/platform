@@ -56,29 +56,6 @@ export class TFService {
     return run;
   }
 
-  async getRun(userId: string, runId: string): Promise<TfRunDTO> {
-    try {
-      return (
-        await secretsClient.kvV2Read(
-          `users/${userId}/k8s-tf-runs/${runId}`,
-          'secret',
-        )
-      ).data as TfRunDTO;
-    } catch {
-      throw new NotFoundException('run_not_found');
-    }
-  }
-
-  async listRuns(userId: string, clusterId?: string): Promise<TfRunDTO[]> {
-    const ids = await this.listKeys(`users/${userId}/k8s-tf-runs`);
-    const all = await Promise.all(
-      ids.map((id) => this.getRun(userId, id).catch(() => undefined)),
-    );
-    return (all.filter(Boolean) as TfRunDTO[]).filter(
-      (r) => !clusterId || r.clusterId === clusterId,
-    );
-  }
-
   private async executeRun(
     userId: string,
     cluster: ClusterRecord,
@@ -132,6 +109,29 @@ export class TFService {
         console.error('[k8s] final run write failed', err),
       );
     }
+  }
+
+  async getRun(userId: string, runId: string): Promise<TfRunDTO> {
+    try {
+      return (
+        await secretsClient.kvV2Read(
+          `users/${userId}/k8s-tf-runs/${runId}`,
+          'secret',
+        )
+      ).data as TfRunDTO;
+    } catch {
+      throw new NotFoundException('run_not_found');
+    }
+  }
+
+  async listRuns(userId: string, clusterId?: string): Promise<TfRunDTO[]> {
+    const ids = await this.listKeys(`users/${userId}/k8s-tf-runs`);
+    const all = await Promise.all(
+      ids.map((id) => this.getRun(userId, id).catch(() => undefined)),
+    );
+    return (all.filter(Boolean) as TfRunDTO[]).filter(
+      (r) => !clusterId || r.clusterId === clusterId,
+    );
   }
 
   private async writeRun(userId: string, run: TfRunDTO): Promise<void> {
