@@ -1,8 +1,8 @@
 -- Always‑available extensions
 CREATE EXTENSION IF NOT EXISTS pgmq CASCADE;
 CREATE SCHEMA tf
-SELECT SCHEMA tf
-CREATE TABLE "log_piece" (
+SET search_path TO tf;
+CREATE TABLE "tf.log_piece" (
   "id" uuid NOT NULL DEFAULT uuid_generate_v4(), 
   "date" TIMESTAMP NOT NULL, 
   "logs" character varying NOT NULL, 
@@ -13,7 +13,7 @@ CREATE TABLE "log_piece" (
 CREATE INDEX "IDX_32565a216e335ed743410fa770" ON "log_piece"  ("date") ;
 CREATE INDEX "IDX_33ffe08322582439ec109ad3c1" ON "log_piece"  ("tf") ;
 CREATE INDEX "IDX_1328cc0f4c80cc998ab96c7383" ON "log_piece"  ("user_id") ;
-CREATE TABLE "tf" (
+CREATE TABLE "tf.tf" (
   "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
   "title" character varying NOT NULL, 
   "cluster" character varying NOT NULL, 
