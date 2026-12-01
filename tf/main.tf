@@ -136,5 +136,5 @@ resource "helm_release" "tenant" {
     )),
   ]
 
-  depends_on = [kubernetes_manifest.tenant_external_secret[each.key]]
+  depends_on = [kubernetes_manifest.tenant_external_secret]
 }
