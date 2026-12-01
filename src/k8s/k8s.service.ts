@@ -9,7 +9,7 @@ import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { KubeConfig, VersionApi } from '@kubernetes/client-node';
 
-import { vaultAddress, vaultClientConfig } from '../config';
+import { vaultClientConfig } from '../config';
 import {
   ClusterDTO,
   ClusterRecord,
