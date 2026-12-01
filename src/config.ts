@@ -29,7 +29,7 @@ export const config = {
       database: process.env.QUEUE_DB_NAME,
     },
     task: process.env.TASK_QUEUE || 'task',
-    name: process.env.RENDER_QUEUE || 'tf',
+    name: process.env.TF_QUEUE || 'tf',
     logs: process.env.LOGS_QUEUE || 'logs',
     file: process.env.FILE_QUEUE || 'file',
     isTaskRunner: process.env.IS_TASK_RUNNER === 'true' ? true : false,
