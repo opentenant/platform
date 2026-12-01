@@ -13,6 +13,7 @@ import { GithubService } from './git/github.service';
 import { Users } from './model/user.entity';
 import { ValidatorController } from './pipelines/validator.controller';
 import { K8sModule } from './k8s/k8s.module';
+import { TFModule } from './tf/tf.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { K8sModule } from './k8s/k8s.module';
     }),
     TypeOrmModule.forFeature([Users]),
     K8sModule,
+    TFModule,
   ],
   controllers: [
     SupabaseController,

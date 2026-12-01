@@ -62,33 +62,4 @@ export class K8sController {
   ): Promise<{ deleted: boolean }> {
     return this.service.deleteCluster(user!.id, clusterId);
   }
-
-  // ---- terraform runs ----
-
-  @Post('terraform/runs')
-  @ApiResponse({ type: TfRunDTO })
-  startRun(
-    @Body() body: StartTfRunDTO,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
-  ): Promise<TfRunDTO> {
-    return this.service.startRun(user!.id, body);
-  }
-
-  @Get('terraform/runs')
-  @ApiResponse({ type: [TfRunDTO] })
-  listRuns(
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
-  ): Promise<TfRunDTO[]> {
-    return this.service.listRuns(user!.id);
-  }
-
-  @Get('terraform/runs/:runId')
-  @ApiParam({ name: 'runId' })
-  @ApiResponse({ type: TfRunDTO })
-  getRun(
-    @Param('runId') runId: string,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
-  ): Promise<TfRunDTO> {
-    return this.service.getRun(user!.id, runId);
-  }
 }

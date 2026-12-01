@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { vaultAddress, vaultClientConfig, vaultToken } from '../config';
+import { vaultAddress, vaultToken } from '../config';
 
 export interface TfRunOptions {
   modulePath: string;
