@@ -10,7 +10,7 @@ import { TFProcessor } from './tf.processor';
 import { LogsProcessor } from './logs.processor';
 const optionalProviders = [
   ...(config.queue.isLogsRunner ? [LogsProcessor] : []),
-  ...(config.queue.isRenderRunner ? [TFProcessor] : []),
+  ...(config.queue.isTFRunner ? [TFProcessor] : []),
 ];
 
 @Module({
