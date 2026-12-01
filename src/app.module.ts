@@ -14,6 +14,7 @@ import { Users } from './model/user.entity';
 import { ValidatorController } from './pipelines/validator.controller';
 import { K8sModule } from './k8s/k8s.module';
 import { TFModule } from './tf/tf.module';
+import { PgmqModule } from 'nestjs-pgmq';
 
 @Module({
   imports: [
@@ -22,6 +23,21 @@ import { TFModule } from './tf/tf.module';
       ...config.db,
     }),
     TypeOrmModule.forFeature([Users]),
+    PgmqModule.forRootAsync({
+      useFactory: () => ({
+        connection: config.db,
+      }),
+    }),
+    // 2. Register a queue
+    PgmqModule.registerQueue({
+      name: config.queue.name,
+    }),
+    PgmqModule.registerQueue({
+      name: config.queue.logs,
+    }),
+    PgmqModule.registerQueue({
+      name: config.queue.task,
+    }),
     K8sModule,
     TFModule,
   ],

@@ -15,11 +15,11 @@ export class TFController {
 
   @Post('terraform/runs')
   @ApiResponse({ type: TfRunDTO })
-  startRun(
+  createRun(
     @Body() body: StartTfRunDTO,
     @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
   ): Promise<TF | null> {
-    return this.service.startRun(user!.id, body);
+    return this.service.createRun(user!.id, body);
   }
 
   @Get('terraform/runs')

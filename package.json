@@ -17,6 +17,7 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
+    "postinstall": "patch-package",
     "sdk-ts": "openapi-generator-cli generate -i https://platform.opentenant.org/api-yaml -g typescript-fetch -o sdk/ts --openapi-generator-ignore-list 'README.md,package.json' --skip-validate-spec --additional-properties=npmName=ffmpeglab-platform-sdk,supportsES6=true,npmVersion=0.3.0,withInterfaces=true && rm sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf1.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf1.ts && rm sdk/ts/src/models/JitListAccessResponseItemsInner.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponseItemsInner.ts && rm sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponseItemsInnerAnyOf.ts && rm sdk/ts/src/models/JitListAccessResponse.ts && echo 'export default {}' > sdk/ts/src/models/JitListAccessResponse.ts"
   },
   "dependencies": {
@@ -41,6 +42,8 @@
     "express-session": "^1.19.0",
     "git-adapter": "^1.0.1",
     "nestjs-pgmq": "^0.0.5",
+    "patch-package": "^8.0.1",
+    "postinstall-postinstall": "^2.1.0",
     "js-yaml": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "passport": "^0.7.0",

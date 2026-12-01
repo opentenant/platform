@@ -5,6 +5,13 @@ import { K8sService } from '../k8s/k8s.service';
 import { TF } from '../model/tf.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LogPiece } from '../model/logpiece.entity';
+import { config } from '../config';
+import { TFProcessor } from './tf.processor';
+import { LogsProcessor } from './logs.processor';
+const optionalProviders = [
+  ...(config.queue.isLogsRunner ? [LogsProcessor] : []),
+  ...(config.queue.isRenderRunner ? [TFProcessor] : []),
+];
 
 @Module({
   imports: [
@@ -12,7 +19,7 @@ import { LogPiece } from '../model/logpiece.entity';
     TypeOrmModule.forFeature([LogPiece]),
   ],
   controllers: [TFController],
-  providers: [TFService, K8sService],
+  providers: [TFService, K8sService, ...optionalProviders],
   exports: [TFService],
 })
 export class TFModule {}
