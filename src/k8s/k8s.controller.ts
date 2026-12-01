@@ -12,12 +12,7 @@ import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
 import type { SupabaseContext } from '@supabase/server';
 import { supabaseEnv } from '../config';
 import { K8sService } from './k8s.service';
-import {
-  ClusterDTO,
-  RegisterClusterDTO,
-  StartTfRunDTO,
-  TfRunDTO,
-} from './types';
+import { ClusterDTO, RegisterClusterDTO } from './types';
 
 @Controller('k8s')
 @UseGuards(withSupabase({ auth: 'user', env: supabaseEnv }))

@@ -1,5 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { TfRunDTO } from '../k8s/types';
 import {
   Entity,
   Column,
@@ -7,8 +6,9 @@ import {
   CreateDateColumn,
   Index,
 } from 'typeorm';
+import { TfRunResult, TfRunDTO } from '../tf/types';
 
-@Entity({ schema: 'public', synchronize: false })
+@Entity({ schema: 'tf', synchronize: false })
 export class TF {
   @PrimaryGeneratedColumn('uuid')
   @ApiProperty()
@@ -48,7 +48,7 @@ export class TF {
 
   @Column('simple-json')
   @ApiProperty()
-  result: TfRunDTO;
+  result: TfRunResult;
 
   @CreateDateColumn()
   @Index()

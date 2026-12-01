@@ -9,11 +9,13 @@ import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 
 import { vaultClientConfig } from '../config';
-import { ClusterRecord, StartTfRunDTO, TfRunDTO } from '../k8s/types';
+import { ClusterRecord } from '../k8s/types';
 import { TerraformRunner } from './terraform';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TF } from '../model/tf.entity';
+import { StartTfRunDTO, TfRunDTO } from './types';
+
 import { K8sService } from '../k8s/k8s.service';
 
 const secretsClient = new vault.SecretsApi(vaultClientConfig);

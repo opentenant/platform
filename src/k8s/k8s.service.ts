@@ -2,7 +2,6 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
 import * as vault from 'vault-client-typescript';
 import { randomUUID } from 'node:crypto';

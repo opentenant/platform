@@ -1,18 +1,10 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
 import type { SupabaseContext } from '@supabase/server';
 import { supabaseEnv } from '../config';
 import { TFService } from './tf.service';
-import { StartTfRunDTO, TfRunDTO } from '../k8s/types';
+import { StartTfRunDTO, TfRunDTO } from './types';
 
 @Controller('k8s')
 @UseGuards(withSupabase({ auth: 'user', env: supabaseEnv }))

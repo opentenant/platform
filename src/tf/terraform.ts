@@ -2,52 +2,9 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { vaultAddress, vaultToken } from '../config';
-
-export interface TfRunOptions {
-  modulePath: string;
-  workDir: string;
-  kubeconfig: string;
-  vars: Record<string, string>;
-  planOnly: boolean;
-  timeoutMs: number;
-  onLog: (chunk: string) => void;
-  /**
-   * Identifies this (user, cluster) pair inside the remote state bucket,
-   * e.g. `${userId}/${clusterId}`. Required when TF_STATE_S3_BUCKET is set.
-   */
-  stateKey?: string;
-}
-
-export interface TfRunResult {
-  exitCode: number;
-  output: string;
-}
+import { S3Backend, TfRunOptions, TfRunResult } from './types';
 
 const MAX_OUTPUT = 64 * 1024;
-
-// ---------------------------------------------------------------------------
-// Remote state (S3 backend)
-//
-// Enabled by setting TF_STATE_S3_BUCKET. Everything else is optional:
-//   TF_STATE_S3_REGION          default us-east-1
-//   TF_STATE_S3_PREFIX          default "opentenant"
-//   TF_STATE_S3_ENDPOINT        set for S3-compatible stores (MinIO, R2, Ceph…);
-//                               also switches on path-style + the skip_* flags
-//   TF_STATE_S3_USE_LOCKFILE    default true (S3-native locking, needs Terraform >= 1.10)
-//   TF_STATE_S3_SKIP_CHECKSUM   set "true" for stores that reject the newer checksums
-//   TF_STATE_S3_ACCESS_KEY / TF_STATE_S3_SECRET_KEY
-//                               static credentials; otherwise the standard AWS_*
-//                               variables / IRSA / instance profile are used
-// ---------------------------------------------------------------------------
-
-interface S3Backend {
-  bucket: string;
-  key: string;
-  region: string;
-  endpoint?: string;
-  useLockfile: boolean;
-  skipChecksum: boolean;
-}
 
 function resolveS3Backend(stateKey?: string): S3Backend | undefined {
   const bucket = process.env.TF_STATE_S3_BUCKET;
