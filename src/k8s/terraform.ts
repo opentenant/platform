@@ -35,7 +35,6 @@ export class TerraformRunner {
     await fs.writeFile(kubeconfigPath, opts.kubeconfig, { mode: 0o600 });
 
     const env: NodeJS.ProcessEnv = {
-      ...process.env,
       KUBECONFIG: kubeconfigPath,
       TF_IN_AUTOMATION: '1',
       TF_INPUT: '0',
@@ -110,6 +109,7 @@ export class TerraformRunner {
     onData: (s: string) => void,
     timeoutMs: number,
   ): Promise<{ exitCode: number }> {
+    console.info('spawning terraform with env', env)
     return new Promise((resolve) => {
       const child = spawn(cmd, args, {
         cwd,
