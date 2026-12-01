@@ -207,11 +207,12 @@ export class K8sService {
         vars: {
           image_tag: dto.imageTag ?? '',
         },
+        stateKey: cluster.id,
         planOnly: !!dto.planOnly,
         timeoutMs: 30 * 60 * 1000,
         onLog: (chunk) => {
           run.output = ((run.output ?? '') + chunk).slice(-64 * 1024);
-          console.log(chunk)
+          console.log(chunk);
           flush();
         },
       });
@@ -270,11 +271,7 @@ export class K8sService {
       }
     }
 
-    if (
-      cluster.caFile ||
-      user.certFile ||
-      user.keyFile
-    ) {
+    if (cluster.caFile || user.certFile || user.keyFile) {
       throw new BadRequestException('kubeconfig_file_paths_unsupported');
     }
 

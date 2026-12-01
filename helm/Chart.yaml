@@ -1,0 +1,16 @@
+apiVersion: v2
+name: opentenant
+description: OpenTenant platform, an embeddable multi-tenant hosting backend (API + Terraform runner)
+type: application
+version: 0.1.0
+appVersion: "latest"
+keywords:
+  - opentenant
+  - multi-tenant
+  - hosting
+  - terraform
+  - embeddable
+  - vault
+home: https://opentenant.org
+sources:
+  - https://github.com/opentenant/platform

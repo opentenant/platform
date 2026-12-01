@@ -1,0 +1,172 @@
+# ---------------------------------------------------------------------------
+# OpenTenant platform
+# ---------------------------------------------------------------------------
+
+image:
+  repository: opentenant/platform
+  tag: ""                 # defaults to the chart appVersion; pin this
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# --- Non-secret configuration (rendered into a ConfigMap) -------------------
+config:
+  # Public URLs
+  platformHost: ""        # REQUIRED, e.g. https://platform.example.com
+  webappHost: ""          # REQUIRED, your frontend URL (OAuth redirect target)
+  platformPort: 7001
+
+  # Vault. The platform needs both forms of the address.
+  vault:
+    url: ""               # REQUIRED, API base including /v1, e.g. https://vault.example.com/v1
+    addr: ""              # REQUIRED, base address, e.g. https://vault.example.com
+
+  # Identity: the Supabase project whose JWTs the API trusts
+  supabase:
+    url: ""               # REQUIRED
+    jwksUrl: ""           # REQUIRED
+
+  # Identity database (auth.users, read via TypeORM)
+  db:
+    host: ""              # REQUIRED
+    port: 5432
+    user: postgres
+    name: postgres
+
+  # Where tenants live in Vault and how they are named on the cluster
+  tenant:
+    mount: secret
+    prefix: tenants
+    namespacePrefix: opentenant-
+    clusterSecretStoreName: vault-backend
+
+  # Terraform runner
+  terraform:
+    # The module must exist at this path INSIDE THE IMAGE (the platform image
+    # ships ./tf at /app/tf).
+    modulePath: /app/tf
+    workDir: /app/.tf-runs
+    pluginCacheDir: /app/.tf-runs/.plugins
+
+  # Accept kubeconfigs with exec/auth-provider (EKS/GKE/AKS). An exec block can
+  # run arbitrary commands in this pod, which holds VAULT_TOKEN. Leave off unless
+  # you trust everyone who can register clusters.
+  allowExecPlugins: false
+
+  # Any additional non-secret environment variables (name: value)
+  # e.g. GITHUB_USER_AGENT, CUSTOM_GITLAB_HOST, TOKEN_EXPIRE_TIME
+  extra: {}
+
+# --- Secret configuration ---------------------------------------------------
+# Either let the chart create a Secret from `secretEnv`, or point at one you
+# manage (existingSecret). Keys are environment variable names.
+existingSecret: ""
+
+secretEnv:
+  VAULT_TOKEN: ""                 # REQUIRED (unless existingSecret). Use a scoped token, not root.
+  SUPABASE_PUBLISHABLE_KEY: ""    # REQUIRED
+  SUPABASE_SECRET_KEY: ""         # REQUIRED
+  DB_PASSWORD: ""                 # REQUIRED
+  COOKIE_SECRET: ""               # REQUIRED, min 32 chars
+  # Optional integrations, add only what you use:
+  # SUPA_CONNECT_CLIENT_ID: ""
+  # SUPA_CONNECT_CLIENT_SECRET: ""
+  # GITHUB_CLIENT_ID: ""
+  # GITHUB_CLIENT_SECRET: ""
+  # GITHUB_APP_ID: ""
+  # GITHUB_APP_SLUG: ""
+  # GITHUB_WEBHOOK_SECRET: ""
+  # GITLAB_CLIENT_ID: ""
+  # GITLAB_CLIENT_SECRET: ""
+  # GITLAB_WEBHOOK_SECRET: ""
+
+# GitHub App private key, mounted as a file (preferred over a raw env var).
+githubApp:
+  privateKey:
+    existingSecret: ""            # name of a Secret containing the PEM
+    key: github-app.pem           # key inside that Secret
+    mountPath: /run/secrets/github-app.pem
+
+# Extra env / envFrom for anything not covered above
+extraEnv: []
+extraEnvFrom: []
+
+# --- Persistence ------------------------------------------------------------
+# Holds Terraform state and the provider cache for every (user, cluster) pair.
+# It MUST survive restarts: without it the next apply tries to re-create every
+# tenant. Disabling it falls back to emptyDir and loses state on every restart.
+persistence:
+  enabled: true
+  existingClaim: ""
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 2Gi
+  annotations: {}
+
+# --- Service / Ingress ------------------------------------------------------
+service:
+  type: ClusterIP
+  port: 80                # service port; forwards to config.platformPort
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # The OAuth session cookie is `secure` + `sameSite=none`, so serve over HTTPS.
+  hosts:
+    - host: platform.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: platform-tls
+  #    hosts:
+  #      - platform.example.com
+
+# --- Pod settings -----------------------------------------------------------
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+  # The platform never calls the Kubernetes API of its own cluster (clusters are
+  # reached through stored kubeconfigs), so no token is needed.
+  automountServiceAccountToken: false
+
+podAnnotations: {}
+podLabels: {}
+
+# The persistent volume must be writable by the container user. If your image
+# runs as non-root, set fsGroup to that user's group.
+podSecurityContext: {}
+#  fsGroup: 1000
+securityContext: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi           # terraform + providers need headroom
+
+# Probes use a TCP check on the API port (the app has no dedicated health route).
+probes:
+  startup:
+    failureThreshold: 30
+    periodSeconds: 5
+  liveness:
+    periodSeconds: 20
+    failureThreshold: 3
+  readiness:
+    periodSeconds: 10
+    failureThreshold: 3
+
+# Give an in-flight Terraform run time to finish on rollout (runs time out at 30m).
+terminationGracePeriodSeconds: 60
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

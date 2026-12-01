@@ -68,13 +68,17 @@ services:
       # NEW — Terraform runner (src/k8s/*)
       - TF_MODULE_PATH=/app/tf
       - TF_WORK_DIR=/app/.tf-runs
-      # Share the provider plugin cache across clusters, otherwise every
-      # (user, cluster) downloads its own k8s + helm + vault providers.
-      - TF_PLUGIN_CACHE_DIR=/app/.tf-runs/.plugins
       - TENANT_MOUNT=${TENANT_MOUNT:-secret}
       - TENANT_PREFIX=${TENANT_PREFIX:-tenants}
       - NAMESPACE_PREFIX=${NAMESPACE_PREFIX:-opentenant-}
-      - CLUSTER_SECRET_STORE_NAME=${CLUSTER_SECRET_STORE_NAME:-vault-backend}
+      - TF_STATE_S3_REGION=${TF_STATE_S3_REGION}
+      - TF_STATE_S3_ENDPOINT=${TF_STATE_S3_ENDPOINT}
+      - TF_STATE_S3_BUCKET=${TF_STATE_S3_BUCKET}
+      - TF_STATE_S3_ACCESS_KEY=${TF_STATE_S3_ACCESS_KEY}
+      - TF_STATE_S3_SECRET_KEY=${TF_STATE_S3_SECRET_KEY}
+      # Share the provider plugin cache across clusters, otherwise every
+      # (user, cluster) downloads its own k8s + helm + vault providers.
+      - TF_PLUGIN_CACHE_DIR=/app/.tf-runs/.plugins
       # Uncomment only if stored kubeconfigs need exec plugins (EKS/GKE/AKS).
       # Exec blocks let terraform execute arbitrary commands inside this
       # container, which has VAULT_TOKEN in its environment.

@@ -12,7 +12,6 @@ import { config } from './config';
 import { GithubService } from './git/github.service';
 import { Users } from './model/user.entity';
 import { ValidatorController } from './pipelines/validator.controller';
-import { K8sController } from './k8s/k8s.controller';
 import { K8sModule } from './k8s/k8s.module';
 
 @Module({

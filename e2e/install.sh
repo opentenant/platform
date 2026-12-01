@@ -20,6 +20,11 @@ export SECRET_POSTFIX="VK-Uodkm0Hg_xSvEMPvz"
 export SUPABASE_SECRET_KEY="${SECRET_PREFIX}N7UND0UgjKT${SECRET_POSTFIX}"
 export SUPABASE_SERVICE_KEY="${SECRET_PREFIX}N7UND0UgjKT${SECRET_POSTFIX}"
 export S3_REGION=local
+export TF_STATE_S3_REGION=${S3_REGION}
+export TF_STATE_S3_ENDPOINT=${S3_ENDPOINT}
+export TF_STATE_S3_BUCKET=${S3_BUCKET_ID}
+export TF_STATE_S3_ACCESS_KEY=${S3_ACCESS_KEY}
+export TF_STATE_S3_SECRET_KEY=${S3_SECRET_KEY}
 export DB_HOST="${SUPABASE_FQDN}"
 export DB_PORT=54322  
 export SUPABASE_JWKS_URL="http://${SUPABASE_FQDN}:54321/auth/v1/.well-known/jwks.json"
@@ -29,6 +34,11 @@ export SUPABASE_PROJECT_ID="local"
 export SERVER_DIR="."
 
 echo "DATABASE_URL=${DATABASE_URL}" >> $SERVER_DIR/.env;
+echo "TF_STATE_S3_REGION=${TF_STATE_S3_REGION}" >> $SERVER_DIR/.env;
+echo "TF_STATE_S3_ENDPOINT=${TF_STATE_S3_ENDPOINT}" >> $SERVER_DIR/.env;
+echo "TF_STATE_S3_BUCKET=${TF_STATE_S3_BUCKET}" >> $SERVER_DIR/.env;
+echo "TF_STATE_S3_ACCESS_KEY=${TF_STATE_S3_ACCESS_KEY}" >> $SERVER_DIR/.env;
+echo "TF_STATE_S3_SECRET_KEY=${TF_STATE_S3_SECRET_KEY}" >> $SERVER_DIR/.env;
 echo "S3_BUCKET_ID=${S3_BUCKET}" >> $SERVER_DIR/.env;
 echo "S3_ACCESS_KEY=${S3_ACCESS_KEY}" >> $SERVER_DIR/.env;
 echo "S3_SECRET_KEY=${S3_SECRET_KEY}" >> $SERVER_DIR/.env;
@@ -49,6 +59,20 @@ echo "SUPABASE_PROJECT_ID=${SUPABASE_PROJECT_ID}" >> $SERVER_DIR/.env;
 echo "SUPABASE_FQDN=${SUPABASE_FQDN}" >> $SERVER_DIR/.env;
 cat .env
 ls -1 .
+
+
+echo -e "${BLUE}🔒 Setting RLS policies and bucket...${NC}"
+PGPASSWORD="$DB_PASSWORD" psql "$CONN_STRING" <<EOF
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  VALUES
+  ('${S3_BUCKET}', '${S3_BUCKET}', true, NULL, ARRAY['image/jpeg', 'image/png', 'video/mp4'])
+ON CONFLICT (id) DO NOTHING;
+CREATE POLICY "Allow authenticated uploads" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = '${S3_BUCKET}');
+CREATE POLICY "Allow authenticated downloads" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = '${S3_BUCKET}');
+CREATE POLICY "Allow authenticated updates" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = '${S3_BUCKET}');
+CREATE POLICY "Allow authenticated deletes" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = '${S3_BUCKET}');
+EOF
+echo -e "${GREEN}✅ RLS policies and Bucket set.${NC}"
 
 export VAULT_ADDR=http://${SUPABASE_FQDN}:1234
 export VAULT_URL=${VAULT_ADDR}/v1
