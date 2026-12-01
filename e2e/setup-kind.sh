@@ -59,7 +59,7 @@ ok "Vault token secret present"
 
 # ---- 4. ClusterSecretStore ----
 kubectl apply -f - <<EOF >/dev/null
-apiVersion: external-secrets.io/v1beta1
+apiVersion: external-secrets.io/v1
 kind: ClusterSecretStore
 metadata:
   name: ${STORE_NAME}
