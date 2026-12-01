@@ -8,15 +8,11 @@ terraform {
 }
 
 locals {
-  vault_address_normalized = var.vault_address 
+  vault_address = var.vault_address 
 }
 
-# The only provider that needs explicit config: kubernetes and helm both
-# honour the KUBECONFIG env var that TerraformRunner sets, so they work
-# without a block here. Vault has no equivalent default and must be given
-# the address explicitly.
 provider "vault" {
-  address = local.vault_address_normalized
+  address = local.vault_address
   token   = var.vault_token
 }
 
