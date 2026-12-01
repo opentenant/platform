@@ -65,7 +65,7 @@ echo -e "${BLUE}🔒 Setting RLS policies and bucket...${NC}"
 PGPASSWORD="$DB_PASSWORD" psql "$CONN_STRING" <<EOF
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
   VALUES
-  ('${S3_BUCKET}', '${S3_BUCKET}', true, NULL, ARRAY['image/jpeg', 'image/png', 'video/mp4'])
+  ('${S3_BUCKET}', '${S3_BUCKET}', true, NULL, ARRAY['application/json'])
 ON CONFLICT (id) DO NOTHING;
 CREATE POLICY "Allow authenticated uploads" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = '${S3_BUCKET}');
 CREATE POLICY "Allow authenticated downloads" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = '${S3_BUCKET}');
