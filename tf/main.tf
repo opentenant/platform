@@ -12,7 +12,7 @@ locals {
 }
 
 provider "vault" {
-  address = locals.vault_address
+  address = local.vault_address
   token   = var.vault_token
 }
 
