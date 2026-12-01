@@ -59,7 +59,7 @@ export class TerraformRunner {
     };
 
     const init = await this.exec(
-      `TF_VAR_vault_address=${vaultAddress} TF_VAR_vault_token=${vaultToken} terraform`,
+      `terraform`,
       ['init', '-input=false'],
       opts.workDir,
       env,
