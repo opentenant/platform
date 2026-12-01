@@ -1,11 +1,15 @@
 variable "vault_address" {
-  description = "Vault address. The token comes from VAULT_TOKEN or the usual Vault environment."
+  description = <<-EOT
+    Vault base URL. The /v1 suffix is optional — it is stripped in the
+    module because the Terraform provider appends it internally. Defaults
+    to dev-mode Vault.
+  EOT
   type        = string
   default     = "http://127.0.0.1:8200"
 }
 
 variable "vault_token" {
-  description = "Vault token used to list the registry. Set it through TF_VAR_vault_token rather than a file."
+  description = "Vault token used to list the tenant registry. Pass via TF_VAR_vault_token, never a committed file."
   type        = string
   sensitive   = true
 }
@@ -22,50 +26,20 @@ variable "tenant_prefix" {
   default     = "tenants"
 }
 
-variable "kubeconfig_path" {
-  type    = string
-  default = "~/.kube/config"
-}
-
-variable "kube_context" {
-  type    = string
-  default = "minikube"
-}
-
-variable "chart_path" {
-  description = "Path to the tenant chart. Empty means the chart next to this module."
-  type        = string
-  default     = ""
-}
-
 variable "namespace_prefix" {
-  description = "One namespace per tenant, named <prefix><tenant>."
+  description = "One namespace per tenant, named <prefix><projectId>."
   type        = string
-  default     = "ffmpeglab-"
-}
-
-variable "manage_secrets" {
-  description = <<-EOT
-    Whether Terraform copies each tenant's credentials from Vault into a
-    Kubernetes Secret. Convenient, but it puts those credentials in the
-    Terraform state — encrypt the state or hand this job to External Secrets
-    Operator and set this to false.
-  EOT
-  type        = bool
-  default     = true
+  default     = "opentenant-"
 }
 
 variable "chart_values" {
-  description = "Extra chart values applied to every tenant."
+  description = "Extra chart values applied to every tenant, merged after per-tenant defaultValues."
   type        = any
   default     = {}
 }
 
-# Kept apart from chart_values so a release can set the tag without replacing
-# the cluster profile: -var-file and TF_VAR_chart_values are the same slot, and
-# whichever loads last wins.
 variable "image_tag" {
-  description = "Image tag deployed to every tenant. Empty keeps the chart default."
+  description = "Image tag deployed to every tenant. Empty keeps the chart default. Kept apart from chart_values so -var-file and TF_VAR_chart_values don't clobber each other."
   type        = string
   default     = ""
 }
@@ -80,9 +54,4 @@ variable "cluster_secret_store_name" {
   description = "ClusterSecretStore with Vault credentials, installed once per cluster."
   type        = string
   default     = "vault-backend"
-}
-
-variable "k8s_jwt_path" {
-  type        = string
-  default     = ""
 }

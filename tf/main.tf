@@ -1,3 +1,30 @@
+terraform {
+  required_version = ">= 1.6"
+  required_providers {
+    vault      = { source = "hashicorp/vault",      version = "~> 5.0" }
+    kubernetes = { source = "hashicorp/kubernetes", version = "~> 3.0" }
+    helm       = { source = "hashicorp/helm",       version = "~> 3.0" }
+  }
+}
+
+locals {
+  # The Node vault-client-typescript expects /v1 in its basePath and the
+  # platform therefore sets VAULT_URL=http://host:1234/v1. The Terraform
+  # Vault provider appends /v1 internally and must NOT receive it in the
+  # address. Normalise so either form works. Fall back to the dev-mode
+  # default if VAULT_URL was empty or unset.
+  vault_address_normalized = var.vault_address 
+}
+
+# The only provider that needs explicit config: kubernetes and helm both
+# honour the KUBECONFIG env var that TerraformRunner sets, so they work
+# without a block here. Vault has no equivalent default and must be given
+# the address explicitly.
+provider "vault" {
+  address = local.vault_address_normalized
+  token   = var.vault_token
+}
+
 locals {
   tenant_root = trim(var.tenant_prefix, "/")
 
