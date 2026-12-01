@@ -1,14 +1,14 @@
 terraform {
-  required_version = ">= 1.6"
+  required_version = ">= 1.8"
   required_providers {
-    vault      = { source = "hashicorp/vault",      version = "~> 5.0" }
+    vault      = { source = "hashicorp/vault", version = "~> 5.0" }
     kubernetes = { source = "hashicorp/kubernetes", version = "~> 3.0" }
-    helm       = { source = "hashicorp/helm",       version = "~> 3.0" }
+    helm       = { source = "hashicorp/helm", version = "~> 3.0" }
   }
 }
 
 locals {
-  vault_address = var.vault_address 
+  vault_address = var.vault_address
 }
 
 provider "vault" {
@@ -19,10 +19,12 @@ provider "vault" {
 locals {
   tenant_root = trim(var.tenant_prefix, "/")
 
-  user_ids = [
+  # The vault provider marks listing names as sensitive. They are only user IDs,
+  # so strip the mark; for_each rejects sensitive values.
+  user_ids = nonsensitive(toset([
     for k in try(data.vault_kv_secrets_list_v2.users.names, []) :
     trimsuffix(k, "/")
-  ]
+  ]))
 }
 
 data "vault_kv_secrets_list_v2" "users" {
@@ -31,18 +33,19 @@ data "vault_kv_secrets_list_v2" "users" {
 }
 
 data "vault_kv_secrets_list_v2" "projects" {
-  for_each = toset(local.user_ids)
+  for_each = local.user_ids
   mount    = var.tenant_mount
   name     = "${local.tenant_root}/${each.value}"
 }
 
 locals {
-  tenants_raw = merge([
+  # project_id => vault path (non-sensitive: IDs and paths only)
+  tenants_raw = nonsensitive(merge([
     for user_id, listing in data.vault_kv_secrets_list_v2.projects : {
       for k in try(listing.names, []) :
       trimsuffix(k, "/") => "${local.tenant_root}/${user_id}/${trimsuffix(k, "/")}"
     }
-  ]...)
+  ]...))
 }
 
 # Read the full record per tenant so chartSource / defaultValues are available.
@@ -53,11 +56,18 @@ data "vault_kv_secret_v2" "tenant" {
 }
 
 locals {
+  # Non-sensitive map, safe to use as for_each.
   tenants = {
     for project_id, path in local.tenants_raw : project_id => {
-      project_id    = project_id
-      user_id       = split("/", path)[1]
-      vault_key     = path
+      project_id = project_id
+      user_id    = split("/", path)[1]
+      vault_key  = path
+    }
+  }
+
+  # Values read from the secret record. May be sensitive, so never used as for_each.
+  tenant_data = {
+    for project_id, _ in local.tenants_raw : project_id => {
       chart_source  = try(data.vault_kv_secret_v2.tenant[project_id].data["chartSource"], null)
       chart_version = try(data.vault_kv_secret_v2.tenant[project_id].data["chartVersion"], "")
       default_values = try(
@@ -67,9 +77,12 @@ locals {
     }
   }
 
-  _missing_chart = {
-    for p, t in local.tenants : p => true if t.chart_source == null || t.chart_source == ""
-  }
+  # Only project IDs end up here, so the sensitive mark is dropped to keep the
+  # check's error message readable.
+  _missing_chart = nonsensitive({
+    for p, t in local.tenant_data : p => true
+    if t.chart_source == null || t.chart_source == ""
+  })
 }
 
 check "tenants_have_chart" {
@@ -128,19 +141,19 @@ resource "helm_release" "tenant" {
   for_each = local.tenants
 
   name      = each.value.project_id
-  chart     = each.value.chart_source
-  version   = each.value.chart_version != "" ? each.value.chart_version : null
+  chart     = local.tenant_data[each.key].chart_source
+  version   = local.tenant_data[each.key].chart_version != "" ? local.tenant_data[each.key].chart_version : null
   namespace = kubernetes_namespace.tenant[each.key].metadata[0].name
 
-  atomic          = true
-  cleanup_on_fail = true
-  timeout         = 300
+  atomic           = true
+  cleanup_on_fail  = true
+  timeout          = 300
   create_namespace = false
 
   values = [
     yamlencode(merge(
       # Per-tenant values from the record, then cluster-wide from TF.
-      each.value.default_values,
+      local.tenant_data[each.key].default_values,
       var.chart_values,
       {
         tenant         = { name = each.value.project_id }
