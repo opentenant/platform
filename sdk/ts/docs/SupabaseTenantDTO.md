@@ -7,12 +7,17 @@
 Name | Type
 ------------ | -------------
 `id` | string
+`clusterId` | string
 `created` | number
 `updated` | number
 `user` | string
-`ffmpeglabStatus` | string
+`serviceStatus` | string
 `region` | string
+`tenantChart` | string
 `ref` | string
+`chartSource` | string
+`chartVersion` | string
+`bootstrapSQL` | string
 `status` | string
 `name` | string
 `createdAt` | string
@@ -25,12 +30,17 @@ import type { SupabaseTenantDTO } from 'ffmpeglab-platform-sdk'
 // TODO: Update the object below with actual values
 const example = {
   "id": null,
+  "clusterId": null,
   "created": null,
   "updated": null,
   "user": null,
-  "ffmpeglabStatus": null,
+  "serviceStatus": null,
   "region": null,
+  "tenantChart": null,
   "ref": null,
+  "chartSource": null,
+  "chartVersion": null,
+  "bootstrapSQL": null,
   "status": null,
   "name": null,
   "createdAt": null,

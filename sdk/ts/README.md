@@ -31,7 +31,7 @@ This package is the client for that API. For running and configuring the platfor
 npm install opentenant-platform
 ```
 
-> The examples assume the client was generated with OpenAPI Generator's `typescript-axios` template (see [Regenerating](#regenerating-the-sdk)). Class and method names follow the spec's tags and `operationId`s, so check the package's `docs/` folder if a name differs in your build.
+> The examples assume the client was generated with OpenAPI Generator's `typescript-fetch` template (see [Regenerating](#regenerating-the-sdk)). Class and method names follow the spec's tags and `operationId`s, so check the package's `docs/` folder if a name differs in your build.
 
 ## Quick start
 
@@ -157,22 +157,6 @@ Everything you need to host tenants is in `K8sApi`, `TenantApi` and `TFApi`. The
 
 The spec also contains the Supabase Management API schemas (`OrganizationResponseV1`, `V1ProjectResponse`, …). They are included because the Supabase Connect endpoints return them, and they appear as extra models in the package.
 
-## Errors
-
-The client throws an `AxiosError` for any non-2xx response.
-
-```ts
-import { isAxiosError } from 'axios';
-
-try {
-  await tenants.tenantControllerConnectProject(clusterId, 'acme-prod', body);
-} catch (err) {
-  if (isAxiosError(err)) {
-    console.error(err.response?.status, err.response?.data);   // e.g. 401 with an expired JWT
-  }
-  throw err;
-}
-```
 
 Common cases: `401` (missing or expired JWT), `400 cluster_invalid` (starting a run on a cluster whose last ping failed), `400 invalid_kubeconfig` and its variants (`kubeconfig_exec_plugins_unsupported`, `kubeconfig_file_paths_unsupported`) when registering a cluster, `404 cluster_not_found`.
 
@@ -193,7 +177,7 @@ The spec is served by a running platform at `/api-json` (Swagger UI at `/api`, S
 ```bash
 npx @openapitools/openapi-generator-cli generate \
   -i http://localhost:7001/api-json \
-  -g typescript-axios \
+  -g typescript-fetch \
   -o sdk/ts \
   --additional-properties=npmName=opentenant-platform,supportsES6=true
 ```
