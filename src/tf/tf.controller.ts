@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
 import type { SupabaseContext } from '@supabase/server';
@@ -20,6 +28,15 @@ export class TFController {
     @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
   ): Promise<TF | null> {
     return this.service.createRun(user!.id, body);
+  }
+
+  @Put('terraform/runs')
+  @ApiResponse({ type: TF })
+  startRun(
+    @Body() body: { id: string },
+    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+  ): Promise<TF | null> {
+    return this.service.startRun(user!.id, body.id);
   }
 
   @Get('terraform/runs')

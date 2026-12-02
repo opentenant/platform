@@ -4,7 +4,6 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { TerraformRunner } from './terraform';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TF } from '../model/tf.entity';
@@ -12,17 +11,20 @@ import { TfRunDTO, TfRunResult, TfRunStatus } from './types';
 
 import { K8sService } from '../k8s/k8s.service';
 import { LogPiece } from '../model/logpiece.entity';
+import { InjectQueue, PgmqQueue } from 'nestjs-pgmq';
+import { config } from '../config';
 
 @Injectable()
 export class TFService {
   private readonly activeRuns = new Map<string, true>();
-  private readonly tf = new TerraformRunner();
   constructor(
     @InjectRepository(TF)
     private tfRepo: Repository<TF>,
     @InjectRepository(LogPiece)
     private logRepo: Repository<LogPiece>,
     private readonly k8s: K8sService,
+    @InjectQueue(config.queue.name)
+    private readonly queue: PgmqQueue,
   ) {}
 
   async createRun(userId: string, dto: TfRunDTO): Promise<TF | null> {
@@ -30,10 +32,10 @@ export class TFService {
     if (!cluster.valid) throw new BadRequestException('cluster_invalid');
 
     const key = `${userId}/${dto.clusterId}`;
+
     if (this.activeRuns.has(key)) {
       throw new ConflictException('run_already_in_progress');
     }
-    this.activeRuns.set(key, true);
 
     const run: TfRunDTO = {
       ...dto,
@@ -45,6 +47,29 @@ export class TFService {
 
     const newrun = await this.insertRun(userId, run);
     return newrun;
+  }
+
+  async startRun(
+    userId: string,
+    tfId: string,
+    opts?: { taskId?: string },
+  ): Promise<TF | null> {
+    try {
+      await this.queue.add(
+        'tf',
+        {
+          tfId,
+          userId,
+          taskId: opts?.taskId,
+        },
+        { headers: { retryCount: 1 } },
+      );
+      await this.updateRunStatus(tfId, 'queue');
+
+      return await this.getRun(userId, tfId);
+    } catch {
+      throw new NotFoundException('run_not_found');
+    }
   }
 
   async getRun(userId: string, runId: string): Promise<TF | null> {
