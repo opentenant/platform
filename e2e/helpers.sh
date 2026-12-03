@@ -65,3 +65,16 @@ poll_run() {
     esac
   done
 }
+# wait_for_platform [max_seconds]
+# Polls ${PLATFORM_URL}/api until it answers 2xx.
+wait_for_platform() {
+  local max="${1:-60}" attempt=0
+  [[ -n "${PLATFORM_URL:-}" ]] || fail "PLATFORM_URL not set"
+  log "⏳ waiting for platform at ${PLATFORM_URL}"
+  while ! curl -sf -o /dev/null "${PLATFORM_URL}/api" 2>/dev/null; do
+    attempt=$((attempt + 1))
+    [[ $attempt -gt $max ]] && fail "platform did not come up within ${max}s"
+    sleep 1
+  done
+  ok "platform is up"
+}

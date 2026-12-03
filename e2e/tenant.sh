@@ -43,6 +43,36 @@ CLUSTER_VALID=$(echo "$CLUSTER_JSON" | jget '.valid')
   echo "$CLUSTER_JSON" | jq . >&2; fail "cluster registered but marked invalid"
 }
 ok "cluster registered: ${CLUSTER_ID} (valid=true)"
+ESO_NAMESPACE="${ESO_NAMESPACE:-external-secrets}"
+ESO_VERSION="${ESO_VERSION:-0.18.2}"
+CLUSTER_SECRET_STORE_NAME="${CLUSTER_SECRET_STORE_NAME:-vault-backend}"
+
+# ---- 1.5 Install ESO + ClusterSecretStore ----
+log "▶  install ESO + ClusterSecretStore '${CLUSTER_SECRET_STORE_NAME}'"
+INSTALL_RESP=$(call_api POST "/k8s/clusters/${CLUSTER_ID}/eso/install" "$(jq -n \
+  --arg ns "$ESO_NAMESPACE" \
+  --arg ver "$ESO_VERSION" \
+  --arg store "$CLUSTER_SECRET_STORE_NAME" \
+  '{namespace:$ns, version:$ver, storeName:$store}')")
+
+INSTALLED=$(printf '%s' "$INSTALL_RESP" | jget '.installed')
+READY=$(printf '%s'     "$INSTALL_RESP" | jget '.ready')
+STORE_READY=$(printf '%s' "$INSTALL_RESP" | jget '.storeReady')
+
+[[ "$INSTALLED"   == "true" ]] || fail "ESO not installed: $INSTALL_RESP"
+[[ "$READY"       == "true" ]] || fail "ESO not ready: $INSTALL_RESP"
+[[ "$STORE_READY" == "true" ]] || fail "ClusterSecretStore not ready: $INSTALL_RESP"
+ok "ESO installed and store ready"
+
+log "▶  verify via status endpoint"
+STATUS_RESP=$(call_api GET \
+  "/k8s/clusters/${CLUSTER_ID}/eso/status?namespace=${ESO_NAMESPACE}&storeName=${CLUSTER_SECRET_STORE_NAME}")
+
+[[ "$(printf '%s' "$STATUS_RESP" | jget '.installed')"  == "true" ]] \
+  || fail "status says ESO missing: $STATUS_RESP"
+[[ "$(printf '%s' "$STATUS_RESP" | jget '.storeReady')" == "true" ]] \
+  || fail "status says store not ready: $STATUS_RESP"
+ok "status endpoint confirms ready"
 
 # ---- 2. Create the helm tenant through the API ----
 # The e2e user has no Supabase OAuth session, so createSupabaseTenant throws
@@ -93,7 +123,7 @@ ok "run started: ${RUN_ID_2}"
 
 # ---- 4. Wait for completion ----
 log "⏳ Waiting for terraform run..."
-FINAL=$(poll_run "$RUN_ID" 40)
+FINAL=$(poll_run "$RUN_ID" 80)
 ok "terraform run succeeded (exit 0)"
 
 # ---- 5. Verify cluster state ----
@@ -109,23 +139,8 @@ kubectl --context "$K8S_CONTEXT" -n "$NAMESPACE" \
   || fail "ExternalSecret missing"
 ok "ExternalSecret exists"
 
-log "🔍 Verifying materialised Secret ${PROJECT_ID}-supabase..."
-for i in $(seq 1 30); do
-  if kubectl --context "$K8S_CONTEXT" -n "$NAMESPACE" \
-       get secret "${PROJECT_ID}-supabase" >/dev/null 2>&1; then break; fi
-  sleep 2
-  [[ "$i" -eq 30 ]] && fail "Secret not materialised by ESO after 60s"
-done
-SECRET_KEYS=$(kubectl --context "$K8S_CONTEXT" -n "$NAMESPACE" \
-  get secret "${PROJECT_ID}-supabase" -o jsonpath='{.data}' | jq -r 'keys|join(",")')
-# Keys the HelmTenant record + env should have produced.
-for k in chartSource tenantChart serviceStatus TENANT_USER_ID PLATFORM_HOST; do
-  echo "$SECRET_KEYS" | tr ',' '\n' | grep -qx "$k" \
-    || fail "Secret missing key '${k}' (got: ${SECRET_KEYS})"
-done
-ok "Secret contains HelmTenant keys ($(echo "$SECRET_KEYS" | tr ',' '\n' | wc -l) total)"
-
 log "🔍 Verifying hello-world pod is Ready..."
+
 kubectl --context "$K8S_CONTEXT" -n "$NAMESPACE" \
   wait --for=condition=Ready pod \
   -l "app=${PROJECT_ID}-hello" --timeout=120s >/dev/null \

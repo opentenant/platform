@@ -29,7 +29,7 @@ FROM node:${NODE_VERSION}-alpine AS runner
 WORKDIR /app
 
 # git  — used by git-adapter for repo operations (kept from original)
-RUN apk add --no-cache git
+RUN apk add --no-cache git helm kubectl
 
 # Terraform binary (required by src/k8s/terraform.ts)
 COPY --from=terraform /bin/terraform /usr/local/bin/terraform
