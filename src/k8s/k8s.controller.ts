@@ -70,6 +70,7 @@ export class K8sController {
   ): Promise<{ deleted: boolean }> {
     return this.service.deleteCluster(user!.id, clusterId);
   }
+  
   @Get('clusters/:clusterId/eso/status')
   @ApiParam({ name: 'clusterId' })
   @ApiQuery({ name: 'namespace', required: false })
