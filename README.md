@@ -35,6 +35,7 @@
 - [End-to-end tests](#end-to-end-tests)
 - [Repository layout](#repository-layout)
 - [Known gaps](#known-gaps)
+- [FFmpegLab tenant sync](#ffmpeglab-tenant-sync-deploytenant-sync)
 - [Optional integrations](#optional-integrations)
 
 ---
@@ -923,9 +924,101 @@ tf/
 ├── variables.tf
 └── hello-world/           # sample chart used by the e2e suite
 e2e/                       # kind + Vault + ESO end-to-end scripts
+deploy/tenant-sync/        # FFmpegLab tenant sync as an in-cluster CronJob
 docker-compose.yml         # api, tf worker, logs worker, dev Vault
 ```
 
+
+## FFmpegLab tenant sync (`deploy/tenant-sync/`)
+
+An in-cluster alternative to the `opentenant-tf` worker for FFmpegLab: a CronJob runs Terraform against the Vault registry on a schedule instead of per API run. Every record at `secret/tenants/<userId>/<projectId>` becomes a namespace `ffmpeglab-<projectId>`, an `ExternalSecret` and a Helm release of the FFmpegLab chart; removing the record tears all three down on the next run.
+
+```
+Vault registry ──list──▶ tenant sync (CronJob) ──creates──▶ namespace · ExternalSecret · helm release
+      │                                                              │
+      └──────────── ESO reads the record ──▶ Secret ◀── Reloader watches, rolls on change
+```
+
+Terraform only lists the registry. It never reads a record, so no credential value reaches Terraform state: the state holds paths, names and chart values. ESO fetches the record inside the cluster, and a rotation reaches the pods within `secret_refresh_interval` without the sync running.
+
+### Prerequisites
+
+1. **ESO, the `ClusterSecretStore` and Reloader**, as in [Cluster prerequisites](#cluster-prerequisites). Terraform plans against the `ExternalSecret` CRD, so ESO must exist first.
+2. **A Vault role for the sync** that can list the registry and nothing more:
+
+   ```sh
+   vault policy write tenant-sync - <<'HCL'
+   path "secret/metadata/tenants"   { capabilities = ["list"] }
+   path "secret/metadata/tenants/*" { capabilities = ["list"] }
+   HCL
+
+   vault write auth/kubernetes/role/tenant-sync \
+     bound_service_account_names=tenant-sync \
+     bound_service_account_namespaces=platform-system \
+     policies=tenant-sync \
+     ttl=15m
+   ```
+
+3. **The registry marker.** `vault_kv_secrets_list_v2` fails on an empty path rather than returning nothing, which would make removing the last tenant impossible. A leaf key keeps the listing non-empty; the module ignores it:
+
+   ```sh
+   vault kv put -mount=secret tenants/_registry purpose=keeps-the-tenant-listing-non-empty
+   ```
+
+4. **A published chart.** The module installs `chart_name` at an exact `chart_version` from `chart_repository`, preferably an OCI registry. The FFmpegLab chart lives in `ffmpeglab/server` under `deploy/helm/ffmpeglab` and is **not published yet**; publishing 0.8.0 or later is required before the sync can install anything.
+
+### Running it in the cluster
+
+The CronJob runs in `platform-system` every five minutes, one run at a time. It logs in to Vault with the ServiceAccount token the kubelet projects into the pod, read fresh on every run; no Vault token is stored. State lives in a Secret in the same namespace through the `kubernetes` backend.
+
+```sh
+kubectl apply -f deploy/tenant-sync/k8s/rbac.yaml
+
+kubectl create configmap tenant-sync-tf -n platform-system \
+  --from-file=deploy/tenant-sync/
+
+kubectl create configmap tenant-sync-vars -n platform-system \
+  --from-literal=TF_VAR_vault_address=https://vault.example.com \
+  --from-literal=TF_VAR_chart_repository=oci://<registry>/<namespace> \
+  --from-literal=TF_VAR_chart_version=<x.y.z>
+
+kubectl apply -f deploy/tenant-sync/k8s/cronjob.yaml
+```
+
+`--from-file` on a directory takes its files and skips `k8s/`. Re-create `tenant-sync-tf` after changing the module. The sync can create and delete namespaces and everything the chart puts in them, including Secrets (Helm keeps release history there); keep the ServiceAccount to this one job.
+
+### Variables
+
+| Variable | Default | |
+|---|---|---|
+| `vault_address` | n/a | required |
+| `chart_repository` | n/a | required, e.g. `oci://registry.example.com/charts` |
+| `chart_version` | n/a | required, an exact version |
+| `chart_name` | `ffmpeglab` | |
+| `vault_role` | `tenant-sync` | |
+| `vault_auth_mount` | `kubernetes` | |
+| `vault_jwt_path` | the projected ServiceAccount token | |
+| `kube_config_path` | `null`, in-cluster | set when running outside the cluster |
+| `tenant_mount` / `tenant_prefix` | `secret` / `tenants` | |
+| `namespace_prefix` | `ffmpeglab-` | |
+| `secret_refresh_interval` | `5m` | how often ESO re-reads each record |
+| `cluster_secret_store_name` | `vault-backend` | |
+| `chart_values` | `{}` | merged over the defaults for every release |
+| `image_tag` | `""` | the chart's `appVersion` when empty |
+
+Check the module without touching anything: `terraform fmt -check && terraform init -backend=false && terraform validate` in `deploy/tenant-sync`.
+
+### Reloader annotation
+
+The sync sets `reloader.stakater.com/auto: "true"` through the chart's `deploymentAnnotations`, so it lands on each Deployment's metadata. That is where Reloader looks; an annotation on the pod template does not trigger a rollout.
+
+### Removing a tenant and limits
+
+- Remove a tenant with `vault kv metadata delete -mount=secret tenants/<userId>/<projectId>`. A plain `vault kv delete` only marks the latest version deleted, so the key is still listed and ESO keeps failing to read it.
+- The record's on/off flag (`ffmpeglabStatus`) is not honoured: reading it would put the record into state. A tenant runs while its key exists.
+- Helm waits for the `ExternalSecret` to be `Ready`. If the record is unreadable the release is not installed and the run fails instead of leaving a crash-looping tenant.
+
+---
 
 ## Optional integrations
 
