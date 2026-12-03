@@ -187,7 +187,10 @@ export class TenantController {
       clusterId,
     );
     if (existing) {
-      return { status: existing.serviceStatus, chartSource: existing.chartSource };
+      return {
+        status: existing.serviceStatus,
+        chartSource: existing.chartSource,
+      };
     }
     await this.appService.createTenant(user!.id, clusterId, projectId, body);
     return { status: 'on', chartSource: body.chartSource };

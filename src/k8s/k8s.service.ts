@@ -118,7 +118,7 @@ export class K8sService {
     }
   }
 
-  private loadKubeConfig(raw: string): KubeConfig {
+  loadKubeConfig(raw: string): KubeConfig {
     const kc = new KubeConfig();
     try {
       kc.loadFromString(raw);
@@ -143,6 +143,15 @@ export class K8sService {
     }
 
     return kc;
+  }
+
+  /** Convenience: load the kubeconfig for one of the caller's registered clusters. */
+  async getKubeConfigFor(
+    userId: string,
+    clusterId: string,
+  ): Promise<KubeConfig> {
+    const cluster = await this.readCluster(userId, clusterId);
+    return this.loadKubeConfig(cluster.kubeconfig);
   }
 
   private async ping(

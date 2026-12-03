@@ -79,3 +79,67 @@ export interface ParsedKubeconfig {
 export interface ClusterRecord extends ClusterDTO {
   kubeconfig: string;
 }
+// ----- ESO (External Secrets Operator) -----
+
+export class EsoPodStatusDTO {
+  @ApiProperty() name: string;
+  @ApiProperty() ready: boolean;
+  @ApiProperty() phase: string;
+}
+
+export class EsoStatusDTO {
+  @ApiProperty() installed: boolean;
+  @ApiProperty() ready: boolean;
+  @ApiProperty({ required: false }) version?: string;
+  @ApiProperty() namespace: string;
+  @ApiProperty() storeName: string;
+  @ApiProperty({ required: false }) message?: string;
+  @ApiProperty({ type: [EsoPodStatusDTO], required: false })
+  pods?: EsoPodStatusDTO[];
+  @ApiProperty({ required: false }) storeReady?: boolean;
+  @ApiProperty({ required: false }) storeMessage?: string;
+}
+
+export class InstallEsoDTO {
+  @ApiProperty({ required: false, default: 'external-secrets' })
+  namespace?: string;
+
+  @ApiProperty({ required: false, default: '0.18.2' })
+  version?: string;
+
+  @ApiProperty({ required: false, default: 'vault-backend' })
+  storeName?: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Vault URL reachable from inside the cluster. Defaults to ' +
+      'VAULT_URL_CLUSTER, then VAULT_ADDR.',
+  })
+  vaultUrl?: string;
+
+  @ApiProperty({
+    required: false,
+    default: false,
+    description:
+      'Authenticate ESO to Vault using the Kubernetes ServiceAccount JWT ' +
+      '(auth/kubernetes) instead of the static Vault token. Requires ' +
+      'vaultRole. The platform configures Vault for you using VAULT_TOKEN.',
+  })
+  useJwtAuth?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description: 'Vault role bound to the ESO ServiceAccount (JWT mode).',
+  })
+  vaultRole?: string;
+
+  @ApiProperty({ required: false, default: 'kubernetes' })
+  vaultAuthMount?: string;
+
+  @ApiProperty({ required: false, default: 'external-secrets' })
+  serviceAccount?: string;
+
+  @ApiProperty({ required: false, default: 'secret' })
+  vaultKvMount?: string;
+}
