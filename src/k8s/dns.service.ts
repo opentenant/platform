@@ -494,9 +494,9 @@ export class DnsService {
     dto: InstallCoreDnsDTO,
   ): Promise<DnsStatusDTO> {
     const cluster = await this.k8s.readCluster(userId, clusterId);
-    const namespace = dto.namespace ?? DEFAULTS.corednsNamespace;
-    const version = dto.version ?? COREDNS_CHART_VERSION;
-    const serviceName = dto.serviceName ?? 'kube-dns';
+    const namespace = DEFAULTS.corednsNamespace;
+    const version = COREDNS_CHART_VERSION;
+    const serviceName = 'kube-dns';
 
     const helm = await withKubeconfig(cluster.kubeconfig);
     try {
@@ -555,10 +555,10 @@ export class DnsService {
     dto: InstallIngressDTO,
   ): Promise<IngressStatusDTO> {
     const cluster = await this.k8s.readCluster(userId, clusterId);
-    const namespace = dto.namespace ?? DEFAULTS.ingressNamespace;
-    const version = dto.version ?? INGRESS_CHART_VERSION;
-    const ingressClass = dto.ingressClass ?? DEFAULTS.ingressClass;
-    const serviceType = dto.serviceType ?? 'LoadBalancer';
+    const namespace = DEFAULTS.ingressNamespace;
+    const version = INGRESS_CHART_VERSION;
+    const ingressClass = DEFAULTS.ingressClass;
+    const serviceType = 'LoadBalancer';
 
     if (!['LoadBalancer', 'NodePort', 'ClusterIP'].includes(serviceType)) {
       throw new BadRequestException('serviceType_invalid');
