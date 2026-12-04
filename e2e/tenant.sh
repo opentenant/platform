@@ -42,7 +42,7 @@ REGISTER_BODY=$(jq -n --arg name "e2e-${KIND_CLUSTER}" \
                        '{name: $name, kubeconfig: $kc}')
 CLUSTER_JSON=$(call_api_k8s POST "/k8s/clusters" "$REGISTER_BODY")
 echo "$CLUSTER_JSON"
-CLUSTER_ID=$(echo "$CLUSTER_JSON" | jget '.id')
+export CLUSTER_ID=$(echo "$CLUSTER_JSON" | jget '.id')
 CLUSTER_VALID=$(echo "$CLUSTER_JSON" | jget '.valid')
 [[ -n "$CLUSTER_ID" ]] || fail "no cluster id in register response"
 [[ "$CLUSTER_VALID" == "true" ]] || {
