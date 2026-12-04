@@ -63,6 +63,14 @@ export interface SupabaseTenant extends Awaited<ReturnType<typeof getProject>> {
   IS_SUPABASE_PLATFORM: boolean;
   PIPELINES_API_ENABLED: boolean;
   SUPABASE_PROJECT_ID: string;
+  /** FQDN this tenant is reachable at (managed by src/k8s/dns). */
+  boundFQDN?: string;
+  /** Port the tenant service listens on behind the ingress (default 80). */
+  boundPort?: number;
+  /** K8s namespace hosting the tenant service (default: opentenant-<projectId>). */
+  namespace?: string;
+  /** Service name to route to (default: the project id). */
+  serviceName?: string;
 }
 
 export class ConnectResponseDTO {
@@ -138,6 +146,17 @@ export class SupabaseTenantDTO implements Omit<
   name: string;
   @ApiProperty()
   created_at: string;
+  @ApiProperty({ required: false })
+  boundFQDN?: string;
+
+  @ApiProperty({ required: false })
+  boundPort?: number;
+
+  @ApiProperty({ required: false })
+  namespace?: string;
+
+  @ApiProperty({ required: false })
+  serviceName?: string;
 }
 
 export class HelmTenant {
@@ -167,6 +186,17 @@ export class HelmTenant {
   clusterId: string;
   @ApiProperty({ required: false })
   defaultValues?: Record<string, unknown>;
+  @ApiProperty({ required: false })
+  boundFQDN?: string;
+
+  @ApiProperty({ required: false })
+  boundPort?: number;
+
+  @ApiProperty({ required: false })
+  namespace?: string;
+
+  @ApiProperty({ required: false })
+  serviceName?: string;
 }
 
 export class PipelineConfig {
@@ -275,6 +305,9 @@ export interface ChartOpts {
   defaultValues?: Record<string, unknown>;
   bootstrapSQL?: string;
   env: { [key: string]: string };
+  /** Optional DNS/ingress binding baked into the tenant at creation time. */
+  boundFQDN?: string;
+  boundPort?: number;
 }
 
 export class ConnectProjectDTO implements ChartOpts {
@@ -296,6 +329,11 @@ export class ConnectProjectDTO implements ChartOpts {
       'Run once during tenant creation, after the tenant role exists.',
   })
   bootstrapSQL?: string;
+  @ApiProperty({ required: false, example: 'api.acme.example.com' })
+  boundFQDN?: string;
+
+  @ApiProperty({ required: false, example: 8080, default: 80 })
+  boundPort?: number;
 }
 
 export interface APIKeyData {
