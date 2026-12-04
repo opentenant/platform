@@ -51,14 +51,17 @@ export function runCommand(
     let out = '';
     let err = '';
     child.stdout?.on('data', (b: Buffer) => {
+      console.info('[helm]', b.toString());
       out = (out + b.toString()).slice(-4096);
     });
     child.stderr?.on('data', (b: Buffer) => {
+      console.error('[helm]', b.toString());
       err = (err + b.toString()).slice(-4096);
     });
-    child.on('error', (e) =>
-      reject(new Error(`${cmd} failed to start: ${e.message}`)),
-    );
+    child.on('error', (e) => {
+      console.error('[helm]', `${cmd} failed to start: ${e.message}`);
+      reject(new Error(`${cmd} failed to start: ${e.message}`));
+    });
     child.on('close', (code) => {
       if (code === 0) resolve();
       else
