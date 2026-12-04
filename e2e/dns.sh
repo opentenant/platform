@@ -3,13 +3,11 @@
 # Requires: PLATFORM_HOST, API_KEY, CLUSTER_ID, SUPABASE_FQDN, SUPABASE_PROJECT_ID
 set -euo pipefail
 
-: "${PLATFORM_HOST:?set PLATFORM_HOST}"
 : "${API_KEY:?set API_KEY}"
 : "${CLUSTER_ID:?set CLUSTER_ID}"
 : "${SUPABASE_FQDN:?set SUPABASE_FQDN}"     # boundFQDN
 : "${SUPABASE_PROJECT_ID:?set SUPABASE_PROJECT_ID}"
 
-API="$PLATFORM_HOST"
 TENANT_NS="opentenant-$SUPABASE_PROJECT_ID"
 INGRESS_NS="ingress-nginx"
 CHART_VERSION="${NGINX_CHART_VERSION:-18.1.4}"   # override as needed
@@ -22,7 +20,7 @@ fail() { printf '\033[1;31m[dns] ✗\033[0m %s\n' "$*"; exit 1; }
 api() {
   local method=$1 path=$2 body=${3:-}
   if [ -n "$body" ]; then
-    curl -sf -X "$method" "$API$path" \
+    curl -sf -X "$method" "${PLATFORM_URL}${path}" \
       -H "Authorization: Bearer $API_KEY" \
       -H "Content-Type: application/json" \
       -d "$body"
