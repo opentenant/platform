@@ -555,10 +555,10 @@ export class DnsService {
     dto: InstallIngressDTO,
   ): Promise<IngressStatusDTO> {
     const cluster = await this.k8s.readCluster(userId, clusterId);
-    const ingressNamespace = dto.namespace ?? DEFAULTS.ingressNamespace;
-    const ingressVersion = dto.version ?? INGRESS_CHART_VERSION;
-    const ingressClass = dto.ingressClass ?? DEFAULTS.ingressClass;
-    const serviceType = dto.serviceType ?? 'LoadBalancer';
+    const ingressNamespace = dto.namespace ? dto.namespace : DEFAULTS.ingressNamespace;
+    const ingressVersion = dto.version ? dto.version : INGRESS_CHART_VERSION;
+    const ingressClass = dto.ingressClass ? dto.ingressClass : DEFAULTS.ingressClass;
+    const serviceType = dto.serviceType ? dto.serviceType : 'LoadBalancer';
 
     if (!['LoadBalancer', 'NodePort', 'ClusterIP'].includes(serviceType)) {
       console.error('serviceType_invalid', serviceType);

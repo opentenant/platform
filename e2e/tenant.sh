@@ -158,4 +158,5 @@ POD_NAME=$(kubectl --context "$K8S_CONTEXT" -n "$NAMESPACE" \
   get pods -l "app=${PROJECT_ID}-hello" -o jsonpath='{.items[0].metadata.name}')
 echo -e "${GREEN}🎉 tenant ${PROJECT_ID} deployed; pod=${POD_NAME}${NC}"
 
+
 $SCRIPT_DIR/dns.sh
