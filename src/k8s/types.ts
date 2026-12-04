@@ -149,3 +149,146 @@ export class InstallEsoDTO {
   @ApiProperty({ required: false, default: 'secret' })
   vaultKvMount?: string;
 }
+
+export class DnsPodStatusDTO {
+  @ApiProperty() name: string;
+  @ApiProperty() ready: boolean;
+  @ApiProperty() phase: string;
+}
+
+export class DnsStatusDTO {
+  @ApiProperty() installed: boolean;
+  @ApiProperty() ready: boolean;
+  @ApiProperty({ required: false }) version?: string;
+  @ApiProperty() namespace: string;
+  @ApiProperty({ required: false }) serviceClusterIP?: string;
+  @ApiProperty({ type: [DnsPodStatusDTO], required: false })
+  pods?: DnsPodStatusDTO[];
+  @ApiProperty({ required: false }) message?: string;
+}
+
+export class IngressStatusDTO {
+  @ApiProperty() installed: boolean;
+  @ApiProperty() ready: boolean;
+  @ApiProperty({ required: false }) version?: string;
+  @ApiProperty() namespace: string;
+  @ApiProperty({ required: false }) ingressClass?: string;
+  @ApiProperty({ required: false }) loadBalancerHost?: string;
+  @ApiProperty({ required: false }) loadBalancerIP?: string;
+  @ApiProperty({ type: [DnsPodStatusDTO], required: false })
+  pods?: DnsPodStatusDTO[];
+  @ApiProperty({ required: false }) message?: string;
+}
+
+export class TenantBindingDTO {
+  @ApiProperty() projectId: string;
+  @ApiProperty() userId: string;
+  @ApiProperty() clusterId: string;
+  @ApiProperty({ required: false }) boundFQDN?: string;
+  @ApiProperty({ required: false }) boundPort?: number;
+  @ApiProperty({ required: false }) namespace?: string;
+  @ApiProperty({ required: false }) serviceName?: string;
+}
+
+export class SetTenantBindingDTO {
+  @ApiProperty({ example: 'api.acme.example.com' })
+  boundFQDN: string;
+
+  @ApiProperty({ example: 8080, default: 80 })
+  boundPort?: number;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Namespace hosting the tenant service. Defaults to opentenant-<projectId>.',
+  })
+  namespace?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'Service name to route to. Defaults to the project id.',
+  })
+  serviceName?: string;
+}
+
+export class BindTenantResultDTO {
+  @ApiProperty() dns: boolean;
+  @ApiProperty() ingress: boolean;
+  @ApiProperty() boundFQDN: string;
+  @ApiProperty() boundPort: number;
+  @ApiProperty({ required: false }) message?: string;
+}
+
+export class DeleteBindingResultDTO {
+  @ApiProperty() deleted: boolean;
+}
+export class InstallCoreDnsDTO {
+  @ApiProperty({ required: false, default: 'kube-system' })
+  namespace?: string;
+
+  @ApiProperty({
+    required: false,
+    default: '1.36.1',
+    description: 'coredns/coredns Helm chart version.',
+  })
+  version?: string;
+
+  @ApiProperty({
+    required: false,
+    default: 'kube-dns',
+    description:
+      'Name of the DNS Service. Must match kubelet --cluster-dns discovery on most clusters.',
+  })
+  serviceName?: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Fixed ClusterIP for the DNS Service. Keep the pre-existing kube-dns IP (usually 10.96.0.10) to avoid breaking pod DNS.',
+  })
+  clusterIP?: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Helm "upgrade --install" with --force. Use only when a stale kube-dns Service exists without Helm ownership.',
+  })
+  force?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description: 'Raw Helm values, deep-merged into our defaults.',
+  })
+  values?: Record<string, unknown>;
+}
+
+export class InstallIngressDTO {
+  @ApiProperty({ required: false, default: 'ingress-nginx' })
+  namespace?: string;
+
+  @ApiProperty({
+    required: false,
+    default: '4.11.3',
+    description: 'ingress-nginx/ingress-nginx Helm chart version.',
+  })
+  version?: string;
+
+  @ApiProperty({ required: false, default: 'nginx' })
+  ingressClass?: string;
+
+  @ApiProperty({
+    required: false,
+    enum: ['LoadBalancer', 'NodePort', 'ClusterIP'],
+    default: 'LoadBalancer',
+  })
+  serviceType?: 'LoadBalancer' | 'NodePort' | 'ClusterIP';
+
+  @ApiProperty({ required: false })
+  force?: boolean;
+
+  @ApiProperty({
+    required: false,
+    description: 'Raw Helm values, deep-merged into our defaults.',
+  })
+  values?: Record<string, unknown>;
+}
