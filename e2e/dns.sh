@@ -129,7 +129,7 @@ grep -qi '^server: nginx' <<<"$HEADERS" \
 
 # ── 8. cleanup ─────────────────────────────────────────────────────────
 log "cleaning up DNS binding"
-api DELETE "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" | jq .
+call_api_k8s DELETE "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" | jq .
 kubectl -n "$TENANT_NS" delete ingress "tenant-$SUPABASE_PROJECT_ID" \
   --ignore-not-found >/dev/null 2>&1 || true
 
