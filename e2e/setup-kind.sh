@@ -6,9 +6,8 @@ source "${SCRIPT_DIR}/helpers.sh"
 : "${SUPABASE_FQDN:?SUPABASE_FQDN not set (needed for kind apiServerAddress)}"
 KIND_CLUSTER="${KIND_CLUSTER:-opentenant-e2e}"
 CPK_VERSION="${CPK_VERSION:-v0.7.0}"
-CPK_BIN="${CPK_BIN:-/usr/local/bin/cloud-provider-kind}"
+CPK_CONTAINER="${CPK_CONTAINER:-cloud-provider-kind}"
 CPK_LOG="${CPK_LOG:-/tmp/cloud-provider-kind.log}"
-CPK_PIDFILE="${CPK_PIDFILE:-/tmp/cloud-provider-kind.pid}"
 
 # ── Prerequisites ──────────────────────────────────────────────────────
 command -v kind     >/dev/null || fail "kind not found (https://kind.sigs.k8s.io/)"
@@ -39,70 +38,61 @@ ok "kind cluster ready"
 kubectl --context "kind-${KIND_CLUSTER}" cluster-info >/dev/null
 ok "kubectl context works"
 
-# ── cloud-provider-kind ────────────────────────────────────────────────
-# Required on kind: without it, Services of type LoadBalancer never get an
-# EXTERNAL-IP and `helm upgrade --install ingress-nginx … --wait` times out
-# with "context deadline exceeded".
+# ── cloud-provider-kind (Docker image) ─────────────────────────────────
+# kind has no cloud-controller-manager, so Services of type LoadBalancer
+# never get an EXTERNAL-IP and `helm upgrade --install ingress-nginx … --wait`
+# times out with "context deadline exceeded". cloud-provider-kind fixes this.
+#
+# The project does not publish pre-built binaries on GitHub releases for all
+# versions; the documented install paths are `go install`, Homebrew, and the
+# Docker image. We use the Docker image because it is deterministic and
+# doesn't depend on Go or Homebrew being present on the runner.
+# https://github.com/kubernetes-sigs/cloud-provider-kind#running-via-docker-image
 
-if [ -x "$CPK_BIN" ]; then
-  log "cloud-provider-kind already at ${CPK_BIN}"
+CPK_IMAGE="${CPK_IMAGE:-registry.k8s.io/cloud-provider-kind/cloud-controller-manager:${CPK_VERSION}}"
+
+if docker ps --format '{{.Names}}' | grep -qx "$CPK_CONTAINER"; then
+  log "cloud-provider-kind already running as container ${CPK_CONTAINER}"
 else
-  log "Downloading cloud-provider-kind ${CPK_VERSION} → ${CPK_BIN}"
-  case "$(uname -m)" in
-    x86_64)          arch=amd64 ;;
-    aarch64|arm64)   arch=arm64 ;;
-    *)               fail "unsupported arch: $(uname -m)" ;;
-  esac
-  case "$(uname -s)" in
-    Linux)  os=linux  ;;
-    Darwin) os=darwin ;;
-    *)      fail "unsupported OS: $(uname -s)" ;;
-  esac
-  # Actual asset name is cloud-provider-kind_<ver>_<os>_<arch>.tar.gz where
-  # <ver> keeps the leading 'v'.
-  url="https://github.com/kubernetes-sigs/cloud-provider-kind/releases/download/${CPK_VERSION}/cloud-provider-kind_${CPK_VERSION}_${os}_${arch}.tar.gz"
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "$tmp"' RETURN
-  curl -fsSL -o "${tmp}/cpk.tar.gz" "$url" \
-    || fail "download failed: $url"
-  tar -xzf "${tmp}/cpk.tar.gz" -C "$tmp"
-  # Some releases nest the binary in a subdir; find it.
-  src="$(find "$tmp" -type f -name cloud-provider-kind -perm -u+x | head -n1)"
-  [ -n "$src" ] || fail "cloud-provider-kind binary not found in archive"
-  install -m 0755 "$src" "$CPK_BIN"
-  ok "installed ${CPK_BIN}"
-fi
+  # Remove a stopped container with the same name, if any.
+  docker rm -f "$CPK_CONTAINER" >/dev/null 2>&1 || true
 
-# ── start (once) ───────────────────────────────────────────────────────
-if [ -f "$CPK_PIDFILE" ] && kill -0 "$(cat "$CPK_PIDFILE")" 2>/dev/null; then
-  log "cloud-provider-kind already running (pid $(cat "$CPK_PIDFILE"))"
-else
-  log "Starting cloud-provider-kind…"
-  : > "$CPK_LOG"
-  "$CPK_BIN" >"$CPK_LOG" 2>&1 &
-  CPK_PID=$!
-  echo "$CPK_PID" > "$CPK_PIDFILE"
+  log "Pulling ${CPK_IMAGE}…"
+  docker pull "$CPK_IMAGE" || fail "docker pull failed: ${CPK_IMAGE}"
 
-  # Kill it on exit *only* if we started it (a caller may have brought its own).
-  trap 'kill "$(cat "$CPK_PIDFILE")" 2>/dev/null || true; rm -f "$CPK_PIDFILE"' EXIT
+  log "Starting cloud-provider-kind container…"
+  # --network kind lets it reach the kind node containers directly.
+  # The Docker socket mount is what allows it to create LB containers.
+  docker run -d \
+    --name "$CPK_CONTAINER" \
+    --network kind \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    "$CPK_IMAGE" \
+    >/dev/null
 
-  # It auto-discovers kind clusters via Docker labels — no flags needed. Wait
-  # for it to log a kind cluster name, or fail loudly if it never does.
+  # Stream its logs to a file for the readiness check below.
+  docker logs -f "$CPK_CONTAINER" >"$CPK_LOG" 2>&1 &
+  CPK_LOG_PID=$!
+  disown "$CPK_LOG_PID" 2>/dev/null || true
+
+  # Kill the container on exit (but not if we reused an existing one).
+  trap 'docker rm -f "$CPK_CONTAINER" >/dev/null 2>&1 || true; kill "$CPK_LOG_PID" 2>/dev/null || true' EXIT
+
+  # Wait until it has discovered the kind cluster.
   ready=0
   for _ in $(seq 1 30); do
-    if grep -qi "kind-${KIND_CLUSTER}" "$CPK_LOG" 2>/dev/null \
-       || grep -qi 'kind' "$CPK_LOG" 2>/dev/null; then
+    if grep -qi "kind" "$CPK_LOG" 2>/dev/null; then
       ready=1; break
     fi
-    if ! kill -0 "$CPK_PID" 2>/dev/null; then
+    if ! docker ps --format '{{.Names}}' | grep -qx "$CPK_CONTAINER"; then
       echo "---- cloud-provider-kind log ----" >&2
-      cat "$CPK_LOG" >&2
-      fail "cloud-provider-kind exited during startup"
+      cat "$CPK_LOG" >&2 || true
+      fail "cloud-provider-kind container exited during startup"
     fi
     sleep 1
   done
-  [ "$ready" = 1 ] || { cat "$CPK_LOG" >&2; fail "cloud-provider-kind did not see a kind cluster within 30s"; }
-  ok "cloud-provider-kind running (pid ${CPK_PID})"
+  [ "$ready" = 1 ] || { cat "$CPK_LOG" >&2 || true; fail "cloud-provider-kind did not see a kind cluster within 30s"; }
+  ok "cloud-provider-kind running (container ${CPK_CONTAINER})"
 fi
 
 # ── sanity: a throwaway LoadBalancer must get an IP ────────────────────
@@ -117,7 +107,7 @@ metadata:
 spec:
   type: LoadBalancer
   selector:
-    app: cpk-smoke   # matches nothing; the pods aren't needed for LB provisioning
+    app: cpk-smoke   # matches nothing; pods aren't needed for LB provisioning
   ports:
     - port: 80
 EOF
@@ -137,9 +127,9 @@ kubectl --context "kind-${KIND_CLUSTER}" -n default delete svc cpk-smoke --ignor
 
 if [ -z "$lb_ip" ]; then
   echo "---- cloud-provider-kind log ----" >&2
-  cat "$CPK_LOG" >&2
+  cat "$CPK_LOG" >&2 || true
   fail "smoke LoadBalancer never got an EXTERNAL-IP (cloud-provider-kind not wired up)"
 fi
 ok "LoadBalancer provisioning works (smoke got ${lb_ip})"
 
-log "setup-kind complete: kind=${KIND_CLUSTER} cpk=pid $(cat "$CPK_PIDFILE" 2>/dev/null || echo '?')"
+log "setup-kind complete: kind=${KIND_CLUSTER} cpk=container ${CPK_CONTAINER}"
