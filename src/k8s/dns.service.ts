@@ -494,9 +494,9 @@ export class DnsService {
     dto: InstallCoreDnsDTO,
   ): Promise<DnsStatusDTO> {
     const cluster = await this.k8s.readCluster(userId, clusterId);
-    const namespace = DEFAULTS.corednsNamespace;
-    const version = COREDNS_CHART_VERSION;
-    const serviceName = 'kube-dns';
+    const dnsNamespace = dto.namespace ?? DEFAULTS.corednsNamespace;
+    const dnsVersion = dto.version ?? COREDNS_CHART_VERSION;
+    const serviceName = dto.serviceName ?? 'kube-dns';
 
     const helm = await withKubeconfig(cluster.kubeconfig);
     try {
@@ -513,10 +513,10 @@ export class DnsService {
         'coredns',
         'coredns/coredns',
         '--namespace',
-        namespace,
+        dnsNamespace,
         '--create-namespace',
         '--version',
-        version,
+        dnsVersion,
         '--set',
         'isClusterService=true',
         '--set',
@@ -532,7 +532,7 @@ export class DnsService {
       args.push(...(await writeValuesFile(helm, dto.values)));
 
       this.logger.log(
-        `installing coredns ${version} into ${namespace} (service=${serviceName})`,
+        `installing coredns ${dnsVersion} into ${dnsNamespace} (service=${serviceName})`,
       );
       await runCommand('helm', args, { KUBECONFIG: helm.kubeconfigPath });
     } finally {
@@ -555,10 +555,10 @@ export class DnsService {
     dto: InstallIngressDTO,
   ): Promise<IngressStatusDTO> {
     const cluster = await this.k8s.readCluster(userId, clusterId);
-    const namespace = DEFAULTS.ingressNamespace;
-    const version = INGRESS_CHART_VERSION;
-    const ingressClass = DEFAULTS.ingressClass;
-    const serviceType = 'LoadBalancer';
+    const ingressNamespace = dto.namespace ?? DEFAULTS.ingressNamespace;
+    const ingressVersion = dto.version ?? INGRESS_CHART_VERSION;
+    const ingressClass = dto.ingressClass ?? DEFAULTS.ingressClass;
+    const serviceType = dto.serviceType ?? 'LoadBalancer';
 
     if (!['LoadBalancer', 'NodePort', 'ClusterIP'].includes(serviceType)) {
       throw new BadRequestException('serviceType_invalid');
@@ -579,10 +579,10 @@ export class DnsService {
         'ingress-nginx',
         'ingress-nginx/ingress-nginx',
         '--namespace',
-        namespace,
+        ingressNamespace,
         '--create-namespace',
         '--version',
-        version,
+        ingressVersion,
         '--set',
         `controller.ingressClassResource.name=${ingressClass}`,
         '--set',
@@ -598,7 +598,7 @@ export class DnsService {
       args.push(...(await writeValuesFile(helm, dto.values)));
 
       this.logger.log(
-        `installing ingress-nginx ${version} into ${namespace} ` +
+        `installing ingress-nginx ${ingressVersion} into ${ingressNamespace} ` +
           `(class=${ingressClass}, service=${serviceType})`,
       );
       await runCommand('helm', args, { KUBECONFIG: helm.kubeconfigPath });
