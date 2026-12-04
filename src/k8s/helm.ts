@@ -64,13 +64,16 @@ export function runCommand(
     });
     child.on('close', (code) => {
       if (code === 0) resolve();
-      else
+      else {
+        console.error('[helm]', `${cmd} ${args.join(' ')} exited ${code}\n` +
+              `stdout: ${out.trim()}\nstderr: ${err.trim()}`);
         reject(
           new Error(
             `${cmd} ${args.join(' ')} exited ${code}\n` +
               `stdout: ${out.trim()}\nstderr: ${err.trim()}`,
           ),
         );
+    }
     });
   });
 }
