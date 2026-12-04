@@ -561,7 +561,7 @@ export class DnsService {
     const serviceType = dto.serviceType ?? 'LoadBalancer';
 
     if (!['LoadBalancer', 'NodePort', 'ClusterIP'].includes(serviceType)) {
-        console.error('serviceType_invalid', serviceType)
+      console.error('serviceType_invalid', serviceType);
       throw new BadRequestException('serviceType_invalid');
     }
 
@@ -603,9 +603,9 @@ export class DnsService {
           `(class=${ingressClass}, service=${serviceType})`,
       );
       await runCommand('helm', args, { KUBECONFIG: helm.kubeconfigPath });
-    } catch(err){
-        console.error('helm error', err)
-    }finally {
+    } catch (err) {
+      console.error('helm error', err);
+    } finally {
       await helm.cleanup();
     }
 
