@@ -3,7 +3,6 @@
 # Requires: PLATFORM_HOST, API_KEY, CLUSTER_ID, SUPABASE_FQDN, SUPABASE_PROJECT_ID
 set -euo pipefail
 
-: "${API_KEY:?set API_KEY}"
 : "${CLUSTER_ID:?set CLUSTER_ID}"
 : "${SUPABASE_FQDN:?set SUPABASE_FQDN}"     # boundFQDN
 : "${SUPABASE_PROJECT_ID:?set SUPABASE_PROJECT_ID}"
@@ -21,11 +20,11 @@ api() {
   local method=$1 path=$2 body=${3:-}
   if [ -n "$body" ]; then
     curl -sf -X "$method" "${PLATFORM_URL}${path}" \
-      -H "Authorization: Bearer $API_KEY" \
+      -H "Authorization: Bearer $APIKEY" \
       -H "Content-Type: application/json" \
       -d "$body"
   else
-    curl -sf -X "$method" "$API$path" -H "Authorization: Bearer $API_KEY"
+    curl -sf -X "$method" "${PLATFORM_URL}${path}" -H "Authorization: Bearer $APIKEY"
   fi
 }
 
