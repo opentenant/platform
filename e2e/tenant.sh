@@ -158,13 +158,4 @@ POD_NAME=$(kubectl --context "$K8S_CONTEXT" -n "$NAMESPACE" \
   get pods -l "app=${PROJECT_ID}-hello" -o jsonpath='{.items[0].metadata.name}')
 echo -e "${GREEN}🎉 tenant ${PROJECT_ID} deployed; pod=${POD_NAME}${NC}"
 
-# ---- 6. Cleanup ----
-# There's no tenant-delete endpoint, so tenant records go via vault.
-cat <<EOF
-CLEANUP:
-  vault kv metadata delete ${MOUNT}/${PREFIX}/${USER_ID}/${PROJECT_ID}
-  kubectl --context ${K8S_CONTEXT} delete ns ${NAMESPACE}
-  curl -X DELETE \$PLATFORM_URL/k8s/clusters/${CLUSTER_ID} -H "Authorization: Bearer \$JWT"
-EOF
-
 $SCRIPT_DIR/dns.sh
