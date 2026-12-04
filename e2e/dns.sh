@@ -51,7 +51,7 @@ fi
 log "tenant port = $PORT"
 log "connecting tenant with nginx chart ${CHART_VERSION}"
 
-call_api_k8s POST "/platform/connect/$CLUSTER_ID/$SUPABASE_PROJECT_ID" "$(cat <<EOF
+call_api POST "/platform/connect/$CLUSTER_ID/$SUPABASE_PROJECT_ID" "$(cat <<EOF
 {
   "chartSource": "oci://registry-1.docker.io/bitnamicharts/nginx",
   "chartVersion": "${CHART_VERSION}",
@@ -127,10 +127,10 @@ HEADERS=$(curl -sI --max-time 5 "http://$SUPABASE_FQDN" || true)
 grep -qi '^server: nginx' <<<"$HEADERS" \
   || log "note: no 'server: nginx' header — response body matched but header did not"
 
-# ── 8. cleanup ─────────────────────────────────────────────────────────
-log "cleaning up DNS binding"
-call_api_k8s DELETE "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" | jq .
-kubectl -n "$TENANT_NS" delete ingress "tenant-$SUPABASE_PROJECT_ID" \
-  --ignore-not-found >/dev/null 2>&1 || true
+# # ── 8. cleanup ─────────────────────────────────────────────────────────
+# log "cleaning up DNS binding"
+# call_api_k8s DELETE "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" | jq .
+# kubectl -n "$TENANT_NS" delete ingress "tenant-$SUPABASE_PROJECT_ID" \
+#   --ignore-not-found >/dev/null 2>&1 || true
 
 ok "dns e2e passed"
