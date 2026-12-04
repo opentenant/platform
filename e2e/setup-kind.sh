@@ -19,6 +19,13 @@ if ! docker info >/dev/null 2>&1; then
   fail "cannot talk to the Docker daemon. Add \$USER to the 'docker' group and start a new shell, or run this script with sudo."
 fi
 
+# SUPABASE_FQDN must resolve from this host: kind publishes the API server on it
+# and cloud-provider-kind (--network host) resolves it through the host's DNS.
+if ! getent hosts "$SUPABASE_FQDN" >/dev/null 2>&1; then
+  fail "SUPABASE_FQDN (${SUPABASE_FQDN}) does not resolve from this host. Add it to /etc/hosts (e.g. '127.0.0.1 ${SUPABASE_FQDN}') or fix DNS."
+fi
+log "SUPABASE_FQDN ${SUPABASE_FQDN} → $(getent hosts "$SUPABASE_FQDN" | awk '{print $1}')"
+
 # ── kind cluster ───────────────────────────────────────────────────────
 if kind get clusters 2>/dev/null | grep -qx "$KIND_CLUSTER"; then
   log "kind cluster ${KIND_CLUSTER} already exists"
@@ -40,16 +47,7 @@ KUBECTL="kubectl --context kind-${KIND_CLUSTER}"
 $KUBECTL cluster-info >/dev/null
 ok "kubectl context works"
 
-# ── cloud-provider-kind (Docker image) ─────────────────────────────────
-# kind has no cloud-controller-manager, so Services of type LoadBalancer
-# never get an EXTERNAL-IP and `helm upgrade --install ingress-nginx … --wait`
-# times out with "context deadline exceeded". cloud-provider-kind fixes this.
-#
-# The project does not publish pre-built binaries on GitHub releases for all
-# versions; the documented install paths are `go install`, Homebrew, and the
-# Docker image. We use the Docker image: deterministic, no Go/brew on the
-# runner, and it's what the project's own compose.yaml uses.
-# https://github.com/kubernetes-sigs/cloud-provider-kind#running-via-docker-image
+# ── cloud-provider-kind (Docker image, host network) ───────────────────
 
 STARTED_CPK=0
 if docker ps --format '{{.Names}}' | grep -qx "$CPK_CONTAINER"; then
@@ -60,12 +58,10 @@ else
   log "Pulling ${CPK_IMAGE}…"
   docker pull "$CPK_IMAGE" || fail "docker pull failed: ${CPK_IMAGE}"
 
-  log "Starting cloud-provider-kind container…"
-  # --network kind: reach the kind node containers by name.
-  # /var/run/docker.sock: lets CPK create the backing LB containers.
+  log "Starting cloud-provider-kind container (host network)…"
   docker run -d \
     --name "$CPK_CONTAINER" \
-    --network kind \
+    --network host \
     -v /var/run/docker.sock:/var/run/docker.sock \
     "$CPK_IMAGE" \
     >/dev/null || fail "docker run failed for ${CPK_IMAGE}"
@@ -73,7 +69,6 @@ else
   STARTED_CPK=1
 fi
 
-# Only tear down what we started — a caller may have brought its own.
 cleanup_cpk() {
   if [ "$STARTED_CPK" = 1 ]; then
     docker rm -f "$CPK_CONTAINER" >/dev/null 2>&1 || true
@@ -82,9 +77,6 @@ cleanup_cpk() {
 trap cleanup_cpk EXIT
 
 # ── smoke: a LoadBalancer Service must get an EXTERNAL-IP ──────────────
-# This is the real readiness signal. If this works, CPK is wired up; if it
-# doesn't, the e2e would otherwise stall for 10 minutes inside
-# `helm upgrade --install ingress-nginx … --wait`. Fail here instead.
 log "Verifying LoadBalancer provisioning…"
 
 $KUBECTL -n default apply -f - >/dev/null <<'EOF'
@@ -127,13 +119,12 @@ for _ in $(seq 1 90); do
   sleep 1
 done
 
-# Always capture the log before teardown, so CI has something to inspect.
 if [ "$STARTED_CPK" = 1 ]; then
   docker logs "$CPK_CONTAINER" >"$CPK_LOG" 2>&1 || true
 fi
 
-$KUBECTL -n default delete pod   cpk-smoke --ignore-not-found >/dev/null 2>&1 || true
-$KUBECTL -n default delete svc   cpk-smoke --ignore-not-found >/dev/null 2>&1 || true
+$KUBECTL -n default delete pod cpk-smoke --ignore-not-found >/dev/null 2>&1 || true
+$KUBECTL -n default delete svc cpk-smoke --ignore-not-found >/dev/null 2>&1 || true
 
 if [ -n "$cpk_died" ]; then
   echo "---- cloud-provider-kind log ----" >&2
@@ -148,4 +139,22 @@ if [ -z "$lb_ip" ]; then
 fi
 
 ok "LoadBalancer provisioning works (smoke got ${lb_ip})"
+
+# ── tell the operator what to expect ───────────────────────────────────
+# cloud-provider-kind on Linux publishes envoy on 127.0.0.1 and reports the
+# LB IP as 127.0.0.1. For `curl http://${SUPABASE_FQDN}` in dns.sh to hit
+# that LB, SUPABASE_FQDN must resolve to 127.0.0.1 (loopback) on this host.
+# That is the normal setup for a local e2e. If your SUPABASE_FQDN resolves to
+# a public IP, envoy won't be reachable there unless you also bind it to that
+# IP (CPK has no flag for this today).
+resolved="$(getent hosts "$SUPABASE_FQDN" | awk '{print $1}')"
+if [ "$resolved" = "127.0.0.1" ] || [ "$resolved" = "::1" ]; then
+  ok "SUPABASE_FQDN resolves to loopback — the e2e curl will hit the LB"
+else
+  log "note: SUPABASE_FQDN resolves to ${resolved}; cloud-provider-kind reports" \
+      "the LB IP as 127.0.0.1, so 'curl http://${SUPABASE_FQDN}' will only" \
+      "work if envoy also listens on ${resolved}. For local e2e, map" \
+      "'127.0.0.1 ${SUPABASE_FQDN}' in /etc/hosts."
+fi
+
 log "setup-kind complete: kind=${KIND_CLUSTER} cpk=container ${CPK_CONTAINER} (log: ${CPK_LOG})"
