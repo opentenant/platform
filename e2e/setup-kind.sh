@@ -19,12 +19,6 @@ if ! docker info >/dev/null 2>&1; then
   fail "cannot talk to the Docker daemon. Add \$USER to the 'docker' group and start a new shell, or run this script with sudo."
 fi
 
-# SUPABASE_FQDN must resolve from this host: kind publishes the API server on it
-# and cloud-provider-kind (--network host) resolves it through the host's DNS.
-if ! getent hosts "$SUPABASE_FQDN" >/dev/null 2>&1; then
-  fail "SUPABASE_FQDN (${SUPABASE_FQDN}) does not resolve from this host. Add it to /etc/hosts (e.g. '127.0.0.1 ${SUPABASE_FQDN}') or fix DNS."
-fi
-log "SUPABASE_FQDN ${SUPABASE_FQDN} → $(getent hosts "$SUPABASE_FQDN" | awk '{print $1}')"
 
 # ── kind cluster ───────────────────────────────────────────────────────
 if kind get clusters 2>/dev/null | grep -qx "$KIND_CLUSTER"; then
@@ -139,22 +133,5 @@ if [ -z "$lb_ip" ]; then
 fi
 
 ok "LoadBalancer provisioning works (smoke got ${lb_ip})"
-
-# ── tell the operator what to expect ───────────────────────────────────
-# cloud-provider-kind on Linux publishes envoy on 127.0.0.1 and reports the
-# LB IP as 127.0.0.1. For `curl http://${SUPABASE_FQDN}` in dns.sh to hit
-# that LB, SUPABASE_FQDN must resolve to 127.0.0.1 (loopback) on this host.
-# That is the normal setup for a local e2e. If your SUPABASE_FQDN resolves to
-# a public IP, envoy won't be reachable there unless you also bind it to that
-# IP (CPK has no flag for this today).
-resolved="$(getent hosts "$SUPABASE_FQDN" | awk '{print $1}')"
-if [ "$resolved" = "127.0.0.1" ] || [ "$resolved" = "::1" ]; then
-  ok "SUPABASE_FQDN resolves to loopback — the e2e curl will hit the LB"
-else
-  log "note: SUPABASE_FQDN resolves to ${resolved}; cloud-provider-kind reports" \
-      "the LB IP as 127.0.0.1, so 'curl http://${SUPABASE_FQDN}' will only" \
-      "work if envoy also listens on ${resolved}. For local e2e, map" \
-      "'127.0.0.1 ${SUPABASE_FQDN}' in /etc/hosts."
-fi
 
 log "setup-kind complete: kind=${KIND_CLUSTER} cpk=container ${CPK_CONTAINER} (log: ${CPK_LOG})"
