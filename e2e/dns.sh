@@ -40,7 +40,7 @@ ok "ingress-nginx reachable at $LB"
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
 log "ensuring CoreDNS"
 COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install" '{}' )
-COREDNS_READY=$($COREDNS_RES | jq -r '.ready // false')
+COREDNS_READY=$($COREDNS_RES | jq -r '.ready')
 if [ "$COREDNS_READY" = "true" ]; then
   ok "CoreDNS ready"
 else
