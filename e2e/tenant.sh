@@ -166,3 +166,5 @@ CLEANUP:
   kubectl --context ${K8S_CONTEXT} delete ns ${NAMESPACE}
   curl -X DELETE \$PLATFORM_URL/k8s/clusters/${CLUSTER_ID} -H "Authorization: Bearer \$JWT"
 EOF
+
+./dns.sh
