@@ -128,6 +128,7 @@ export class DnsController {
     @Body() body: InstallIngressDTO,
     @Request() { user }: ExtendedRequest,
   ): Promise<IngressStatusDTO> {
+    console.info('instal ingress for cluster', {clusterId, body, user})
     this.checkPermission(user.data.roles, this.writePermissions);
     return this.service.installIngress(user.id, clusterId, body);
   }
