@@ -3,33 +3,43 @@ import {
   Controller,
   Delete,
   Get,
+  MethodNotAllowedException,
   Param,
   Post,
   Query,
+  Request,
   UseGuards,
 } from '@nestjs/common';
+
 import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
   ApiResponse,
 } from '@nestjs/swagger';
-import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
-import type { SupabaseContext } from '@supabase/server';
-import { supabaseEnv } from '../config';
+
 import { K8sService } from './k8s.service';
+
 import {
   ClusterDTO,
   EsoStatusDTO,
   InstallEsoDTO,
   RegisterClusterDTO,
 } from './types';
+
 import { EsoService } from './eso.service';
 
+import { AuthGuard } from '../auth/auth.guard';
+
+import type { ExtendedRequest } from '../types';
+
 @Controller('k8s')
-@UseGuards(withSupabase({ auth: 'user', env: supabaseEnv }))
-@ApiBearerAuth('user')
+@UseGuards(AuthGuard)
+@ApiBearerAuth()
 export class K8sController {
+  fullPermissions = ['k8s:*', 'admin'];
+  writePermissions = [...this.fullPermissions, 'k8s:w'];
+  readPermissions = [...this.fullPermissions, 'k8s:r'];
   constructor(
     private readonly service: K8sService,
     private readonly eso: EsoService,
@@ -39,17 +49,37 @@ export class K8sController {
   @ApiResponse({ type: ClusterDTO })
   registerCluster(
     @Body() body: RegisterClusterDTO,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+    @Request() { user }: ExtendedRequest,
   ): Promise<ClusterDTO> {
-    return this.service.registerCluster(user!.id, body);
+    this.checkPermission(user.data.roles, this.writePermissions);
+    return this.service.registerCluster(user.id, body);
   }
 
   @Get('clusters')
   @ApiResponse({ type: [ClusterDTO] })
-  listClusters(
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+  listClusters(@Request() { user }: ExtendedRequest): Promise<ClusterDTO[]> {
+    this.checkPermission(user.data.roles, this.writePermissions);
+    return this.service.listClusters(user.id);
+  }
+
+  @Get('shared/clusters')
+  @ApiResponse({ type: [ClusterDTO] })
+  listSharedClusters(
+    @Request() { user }: ExtendedRequest,
   ): Promise<ClusterDTO[]> {
-    return this.service.listClusters(user!.id);
+    this.checkPermission(user.data.roles, this.readPermissions);
+    return this.service.listClusters('shared');
+  }
+
+  @Get('shared/clusters/:clusterId')
+  @ApiParam({ name: 'clusterId' })
+  @ApiResponse({ type: ClusterDTO })
+  getSharedCluster(
+    @Param('clusterId') clusterId: string,
+    @Request() { user }: ExtendedRequest,
+  ): Promise<ClusterDTO> {
+    this.checkPermission(user.data.roles, this.readPermissions);
+    return this.service.getCluster('shared', clusterId);
   }
 
   @Get('clusters/:clusterId')
@@ -57,8 +87,9 @@ export class K8sController {
   @ApiResponse({ type: ClusterDTO })
   getCluster(
     @Param('clusterId') clusterId: string,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+    @Request() { user }: ExtendedRequest,
   ): Promise<ClusterDTO> {
+    this.checkPermission(user.data.roles, this.readPermissions);
     return this.service.getCluster(user!.id, clusterId);
   }
 
@@ -66,11 +97,12 @@ export class K8sController {
   @ApiParam({ name: 'clusterId' })
   deleteCluster(
     @Param('clusterId') clusterId: string,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+    @Request() { user }: ExtendedRequest,
   ): Promise<{ deleted: boolean }> {
+    this.checkPermission(user.data.roles, this.writePermissions);
     return this.service.deleteCluster(user!.id, clusterId);
   }
-  
+
   @Get('clusters/:clusterId/eso/status')
   @ApiParam({ name: 'clusterId' })
   @ApiQuery({ name: 'namespace', required: false })
@@ -80,8 +112,9 @@ export class K8sController {
     @Param('clusterId') clusterId: string,
     @Query('namespace') namespace: string | undefined,
     @Query('storeName') storeName: string | undefined,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+    @Request() { user }: ExtendedRequest,
   ): Promise<EsoStatusDTO> {
+    this.checkPermission(user.data.roles, this.writePermissions);
     return this.eso.getStatus(user!.id, clusterId, namespace, storeName);
   }
 
@@ -91,8 +124,17 @@ export class K8sController {
   installEso(
     @Param('clusterId') clusterId: string,
     @Body() body: InstallEsoDTO,
-    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+    @Request() { user }: ExtendedRequest,
   ): Promise<EsoStatusDTO> {
+    this.checkPermission(user.data.roles, this.writePermissions);
     return this.eso.install(user!.id, clusterId, body);
+  }
+
+  private checkPermission(roles: string[], permissions: string[]) {
+    const hasPermission = roles.some((role) => permissions.includes(role));
+
+    if (!hasPermission) throw new MethodNotAllowedException();
+
+    return hasPermission;
   }
 }

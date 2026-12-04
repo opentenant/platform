@@ -28,13 +28,19 @@ USER_ID=$(echo "$JWT" | cut -d. -f2 \
 [[ -n "$USER_ID" ]] || fail "could not extract sub (userId) from JWT"
 ok "userId=${USER_ID}"
 
+# ---- 0. Create API Key for k8s ----
+APIKEY_BODY='{"roles":["admin"], "expiration":999999999999}'
+APIKEY_JSON=$(call_api POST "/apikey" "$APIKEY_BODY")
+export APIKEY=$(echo "$APIKEY_JSON" | jget '.apikey')
+echo "apikey: ${APIKEY}"
+
 # ---- 1. Register cluster ----
 log "➡️  Registering kind cluster with the platform..."
 export KUBECONFIG_YAML=$(kind get kubeconfig --name "$KIND_CLUSTER")
 REGISTER_BODY=$(jq -n --arg name "e2e-${KIND_CLUSTER}" \
                        --arg kc "$KUBECONFIG_YAML" \
                        '{name: $name, kubeconfig: $kc}')
-CLUSTER_JSON=$(call_api POST "/k8s/clusters" "$REGISTER_BODY")
+CLUSTER_JSON=$(call_api_k8s POST "/k8s/clusters" "$REGISTER_BODY")
 echo "$CLUSTER_JSON"
 CLUSTER_ID=$(echo "$CLUSTER_JSON" | jget '.id')
 CLUSTER_VALID=$(echo "$CLUSTER_JSON" | jget '.valid')
@@ -49,7 +55,7 @@ CLUSTER_SECRET_STORE_NAME="${CLUSTER_SECRET_STORE_NAME:-vault-backend}"
 
 # ---- 1.5 Install ESO + ClusterSecretStore ----
 log "▶  install ESO + ClusterSecretStore '${CLUSTER_SECRET_STORE_NAME}'"
-INSTALL_RESP=$(call_api POST "/k8s/clusters/${CLUSTER_ID}/eso/install" "$(jq -n \
+INSTALL_RESP=$(call_api_k8s POST "/k8s/clusters/${CLUSTER_ID}/eso/install" "$(jq -n \
   --arg ns "$ESO_NAMESPACE" \
   --arg ver "$ESO_VERSION" \
   --arg store "$CLUSTER_SECRET_STORE_NAME" \
@@ -65,7 +71,7 @@ STORE_READY=$(printf '%s' "$INSTALL_RESP" | jget '.storeReady')
 ok "ESO installed and store ready"
 
 log "▶  verify via status endpoint"
-STATUS_RESP=$(call_api GET \
+STATUS_RESP=$(call_api_k8s GET \
   "/k8s/clusters/${CLUSTER_ID}/eso/status?namespace=${ESO_NAMESPACE}&storeName=${CLUSTER_SECRET_STORE_NAME}")
 
 [[ "$(printf '%s' "$STATUS_RESP" | jget '.installed')"  == "true" ]] \
