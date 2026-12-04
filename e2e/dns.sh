@@ -2,6 +2,7 @@
 # e2e/dns.sh — CoreDNS + ingress-nginx install + per-tenant DNS binding.
 # Requires: PLATFORM_HOST, API_KEY, CLUSTER_ID, SUPABASE_FQDN, SUPABASE_PROJECT_ID
 set -euo pipefail
+source "${SCRIPT_DIR}/helpers.sh"
 
 : "${SUPABASE_FQDN:?set SUPABASE_FQDN}"     # boundFQDN
 : "${SUPABASE_PROJECT_ID:?set SUPABASE_PROJECT_ID}"
@@ -15,23 +16,12 @@ log()  { printf '\033[1;34m[dns]\033[0m %s\n' "$*"; }
 ok()   { printf '\033[1;32m[dns] ✓\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[dns] ✗\033[0m %s\n' "$*"; exit 1; }
 
-api() {
-  local method=$1 path=$2 body=${3:-}
-  if [ -n "$body" ]; then
-    curl -sf -X "$method" "${PLATFORM_URL}${path}" \
-      -H "Authorization: Bearer $APIKEY" \
-      -H "Content-Type: application/json" \
-      -d "$body"
-  else
-    curl -sf -X "$method" "${PLATFORM_URL}${path}" -H "Authorization: Bearer $APIKEY"
-  fi
-}
-
 # ── 1. install ingress-nginx ────────────────────────────────────────────
 log "installing ingress-nginx into $INGRESS_NS"
-api POST "/k8s/clusters/$CLUSTER_ID/ingress/install" \
-  '{"serviceType":"LoadBalancer"}' | tee /tmp/ingress-install.json | jq .
-[ "$(jq -r .ready /tmp/ingress-install.json)" = "true" ] \
+INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install"
+INGRESS_BODY='{"serviceType":"LoadBalancer"}'
+INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
+[ "$(jq -r .ready $INGRESS_RES)" = "true" ] \
   || fail "ingress-nginx did not become ready"
 ok "ingress-nginx ready"
 
