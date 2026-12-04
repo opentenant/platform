@@ -469,10 +469,10 @@ export class DnsService {
         namespace: DEFAULTS.corednsNamespace,
       });
       deploy.spec = deploy.spec ?? ({} as any);
-      deploy.spec.template = deploy.spec.template ?? ({} as any);
-      deploy.spec.template.metadata = deploy.spec.template.metadata ?? {};
-      deploy.spec.template.metadata.annotations = {
-        ...(deploy.spec.template.metadata.annotations ?? {}),
+      deploy.spec!.template = deploy.spec!.template ?? ({} as any);
+      deploy.spec!.template.metadata = deploy.spec!.template.metadata ?? {};
+      deploy.spec!.template.metadata.annotations = {
+        ...(deploy.spec!.template.metadata.annotations ?? {}),
         'opentenant.io/restarted-at': new Date().toISOString(),
         'opentenant.io/restart-reason': reason,
       };
