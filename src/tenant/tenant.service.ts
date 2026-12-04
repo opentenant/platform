@@ -173,6 +173,8 @@ export class TenantService {
       tenantChart: opts.chartSource,
       created_at: now.toString(),
       clusterId,
+      boundFQDN: opts.boundFQDN,
+      boundPort: opts.boundPort,
     };
 
     await secretsClient.kvV2Write(
@@ -275,6 +277,8 @@ export class TenantService {
       S3_ENDPOINT: `https://${projectId}.storage.supabase.co/storage/v1/s3`,
       PIPELINES_API_ENABLED: true,
       SUPABASE_PROJECT_ID: projectId,
+      boundFQDN: opts.boundFQDN,
+      boundPort: opts.boundPort,
     };
 
     await secretsClient.kvV2Write(
@@ -357,5 +361,34 @@ export class TenantService {
       userId = newuser.user.id;
     }
     return userId;
+  }
+  async listTenants(
+    userId: string,
+    clusterId: string,
+  ): Promise<SupabaseTenant[]> {
+    const prefix = `tenants/${userId}/${clusterId}`;
+    let keys: string[] = [];
+    try {
+      const r = await secretsClient.kvV2List(
+        prefix,
+        'secret',
+        vault.SecretsApiKvV2ListListEnum.TRUE,
+      );
+      keys = (r.keys ?? []).map((k) => k.replace(/\/$/, ''));
+    } catch {
+      return [];
+    }
+    const out: SupabaseTenant[] = [];
+    for (const id of keys) {
+      try {
+        out.push(
+          (await secretsClient.kvV2Read(`${prefix}/${id}`, 'secret'))
+            .data as SupabaseTenant,
+        );
+      } catch {
+        /* skip unreadable */
+      }
+    }
+    return out;
   }
 }

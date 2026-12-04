@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/helpers.sh"
 
 : "${PLATFORM_URL:?PLATFORM_URL not set}"
@@ -42,7 +42,7 @@ REGISTER_BODY=$(jq -n --arg name "e2e-${KIND_CLUSTER}" \
                        '{name: $name, kubeconfig: $kc}')
 CLUSTER_JSON=$(call_api_k8s POST "/k8s/clusters" "$REGISTER_BODY")
 echo "$CLUSTER_JSON"
-CLUSTER_ID=$(echo "$CLUSTER_JSON" | jget '.id')
+export CLUSTER_ID=$(echo "$CLUSTER_JSON" | jget '.id')
 CLUSTER_VALID=$(echo "$CLUSTER_JSON" | jget '.valid')
 [[ -n "$CLUSTER_ID" ]] || fail "no cluster id in register response"
 [[ "$CLUSTER_VALID" == "true" ]] || {
@@ -158,11 +158,5 @@ POD_NAME=$(kubectl --context "$K8S_CONTEXT" -n "$NAMESPACE" \
   get pods -l "app=${PROJECT_ID}-hello" -o jsonpath='{.items[0].metadata.name}')
 echo -e "${GREEN}🎉 tenant ${PROJECT_ID} deployed; pod=${POD_NAME}${NC}"
 
-# ---- 6. Cleanup ----
-# There's no tenant-delete endpoint, so tenant records go via vault.
-cat <<EOF
-CLEANUP:
-  vault kv metadata delete ${MOUNT}/${PREFIX}/${USER_ID}/${PROJECT_ID}
-  kubectl --context ${K8S_CONTEXT} delete ns ${NAMESPACE}
-  curl -X DELETE \$PLATFORM_URL/k8s/clusters/${CLUSTER_ID} -H "Authorization: Bearer \$JWT"
-EOF
+
+$SCRIPT_DIR/dns.sh
