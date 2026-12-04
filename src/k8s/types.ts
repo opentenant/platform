@@ -16,6 +16,9 @@ export class RegisterClusterDTO {
       'Kubeconfig YAML. Stored in Vault; never logged, never returned in any response.',
   })
   kubeconfig: string;
+
+  @ApiProperty()
+  shared?: boolean;
 }
 
 export class ClusterDTO {
@@ -33,6 +36,9 @@ export class ClusterDTO {
 
   @ApiProperty()
   valid: boolean;
+
+  @ApiProperty()
+  shared?: boolean;
 
   @ApiProperty()
   createdAt: number;

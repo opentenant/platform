@@ -21,6 +21,7 @@ services:
     ports:
       - "${PLATFORM_PORT:-7001}:${PLATFORM_PORT:-7001}"        # FIX — default only
     environment:
+      - ADMIN_EMAIL=${ADMIN_EMAIL}
       - DB_HOST=${DB_HOST}
       - DB_USER=${DB_USER}
       - DB_PORT=${DB_PORT}

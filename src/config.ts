@@ -2,6 +2,7 @@ import * as vault from 'vault-client-typescript';
 import { Users } from './model/user.entity';
 import { TF } from './model/tf.entity';
 import { LogPiece } from './model/logpiece.entity';
+import { Apikey } from './model/apikey.entity';
 
 export const SUPABASE_PLATFORM = 'https://api.supabase.com/';
 
@@ -16,7 +17,7 @@ export const config = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
-    entities: [Users, TF, LogPiece],
+    entities: [Users, TF, LogPiece, Apikey],
     synchronize: false,
   },
   queue: {
@@ -54,6 +55,8 @@ export const PLATFORM_PORT = process.env.PLATFORM_PORT ?? 7001;
 export const organizationsUri = SUPABASE_PLATFORM + 'v1/organizations';
 
 export const profileUri = SUPABASE_PLATFORM + 'v1/profile';
+
+export const adminEmail = process.env.ADMIN_EMAIL as string;
 
 export const vaultClientConfig = new vault.Configuration({
   basePath: process.env.VAULT_URL,

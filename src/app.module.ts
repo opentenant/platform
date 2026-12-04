@@ -13,6 +13,8 @@ import { ValidatorController } from './repo/validator.controller';
 import { K8sModule } from './k8s/k8s.module';
 import { TFModule } from './tf/tf.module';
 import { TenantModule } from './tenant/tenant.module';
+import { ApiKeyModule } from './apikey/apikey.module';
+import { ConfModule } from './conf/conf.module';
 
 @Module({
   imports: [
@@ -35,6 +37,8 @@ import { TenantModule } from './tenant/tenant.module';
       name: config.queue.task,
     }),
     TypeOrmModule.forFeature([Users]),
+    ConfModule,
+    ApiKeyModule,
     K8sModule,
     TFModule,
     TenantModule,

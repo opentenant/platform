@@ -395,13 +395,13 @@ export class EsoService {
       let out = '';
       let err = '';
       child.stdout?.on('data', (b: Buffer) => {
-        const logPiece = b.toString()
-        console.info(cmd+' stdout: '+logPiece)
+        const logPiece = b.toString();
+        console.info(cmd + ' stdout: ' + logPiece);
         out = (out + logPiece).slice(-4096);
       });
       child.stderr?.on('data', (b: Buffer) => {
-        const logPiece = b.toString()
-        console.info(cmd+' stdout: '+logPiece)
+        const logPiece = b.toString();
+        console.info(cmd + ' stdout: ' + logPiece);
         err = (err + logPiece).slice(-4096);
       });
       child.on('error', (e) =>

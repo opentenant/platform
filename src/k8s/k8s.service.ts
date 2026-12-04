@@ -23,6 +23,7 @@ export class K8sService {
     const endpoint = dto.endpoint || currentCluster.server;
 
     const validation = await this.ping(kc);
+
     console.info('[k8s] cluster registration', {
       endpoint,
       ok: validation.ok,
@@ -30,11 +31,13 @@ export class K8sService {
     });
 
     const now = Date.now();
+
     const record: ClusterRecord = {
       id: randomUUID(),
       name: dto.name,
       endpoint,
       kubeconfig: dto.kubeconfig,
+      shared: dto.shared,
       valid: validation.ok,
       serverVersion: validation.serverVersion,
       createdAt: now,
@@ -42,8 +45,10 @@ export class K8sService {
       lastValidatedAt: now,
     };
 
+    const namespace = dto.shared ? 'shared' : userId;
+
     await secretsClient.kvV2Write(
-      `users/${userId}/k8s-clusters/${record.id}`,
+      `users/${namespace}/k8s-clusters/${record.id}`,
       'secret',
       { data: record },
     );

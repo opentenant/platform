@@ -297,3 +297,13 @@ export class ConnectProjectDTO implements ChartOpts {
   })
   bootstrapSQL?: string;
 }
+
+export interface APIKeyData {
+  key: string;
+  roles: string[];
+  expiration: Date;
+}
+
+export type ExtendedRequest = Request & {
+  user: { id: string; data: APIKeyData };
+};

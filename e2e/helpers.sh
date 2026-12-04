@@ -41,6 +41,37 @@ call_api() {
 
   cat "$body_file"; rm -f "$body_file"
 }
+call_api_k8s() {
+  local method="$1" path="$2" data="${3:-}"
+  local url="${PLATFORM_URL}${path}"
+  local body_file; body_file=$(mktemp)
+  local code
+
+  log "📡 ${method} ${url}" >&2
+
+  if [[ -n "$data" ]]; then
+    code=$(curl -sS -w "%{http_code}" -o "$body_file" -X "$method" \
+      -H "Authorization: Bearer ${APIKEY}" \
+      -H "Content-Type: application/json" \
+      -d "$data" "$url")
+  else
+    code=$(curl -sS -w "%{http_code}" -o "$body_file" -X "$method" \
+      -H "Authorization: Bearer ${APIKEY}" \
+      -H "Content-Type: application/json" \
+      "$url")
+  fi
+
+  [[ "$DEBUG" -eq 1 ]] && { echo -e "${YELLOW}🐞 HTTP ${code}:${NC}" >&2; cat "$body_file" >&2; echo >&2; }
+
+  if [[ ! "$code" =~ ^2[0-9][0-9]$ ]]; then
+    echo -e "${RED}❌ Request failed: ${method} ${path} → HTTP ${code}${NC}" >&2
+    cat "$body_file" >&2
+    rm -f "$body_file"
+    exit 1
+  fi
+
+  cat "$body_file"; rm -f "$body_file"
+}
 
 # Extract with jq, empty on failure.
 jget() { jq -r "$1 // empty" 2>/dev/null; }

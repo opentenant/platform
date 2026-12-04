@@ -27,6 +27,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Users } from '../model/user.entity';
 import { Repository } from 'typeorm';
 import { SupabaseContext } from '@supabase/server';
+import { ConfService } from '../conf/conf.service';
 
 const secretsClient = new vault.SecretsApi(vaultClientConfig);
 const oauth2Client = new ClientOAuth2(config);
@@ -35,6 +36,7 @@ export class TenantService {
   constructor(
     @InjectRepository(Users)
     private userRepo: Repository<Users>,
+    private conf: ConfService,
   ) {}
   async getSessionForUser(userId: string) {
     let session = (
@@ -124,7 +126,14 @@ export class TenantService {
     opts: ChartOpts,
   ): Promise<SupabaseTenant | HelmTenant> {
     const { chartSource } = opts;
+
+    const allowedCharts = await this.conf.getCharts();
+
     if (!chartSource) throw new Error('chartSource is required');
+
+    if (allowedCharts && !allowedCharts.whitelist.includes(chartSource))
+      throw new Error('Chart not whitelisted');
+
     try {
       return await this.createSupabaseTenant({
         projectId,
