@@ -29,7 +29,7 @@ ok "ingress-nginx ready"
 log "waiting for ingress-nginx LoadBalancer address"
 LB=""
 for _ in $(seq 1 60); do
-  LB=$(api GET "/k8s/clusters/$CLUSTER_ID/ingress/status" \
+  LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status" \
     | jq -r '.loadBalancerIP // .loadBalancerHost // empty')
   [ -n "$LB" ] && break
   sleep 2
@@ -39,10 +39,8 @@ ok "ingress-nginx reachable at $LB"
 
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
 log "ensuring CoreDNS"
-api POST "/k8s/clusters/$CLUSTER_ID/dns/install" '{}' \
-  >/tmp/coredns-install.json 2>&1 || true
-jq . /tmp/coredns-install.json 2>/dev/null || cat /tmp/coredns-install.json
-COREDNS_READY=$(jq -r '.ready // false' /tmp/coredns-install.json 2>/dev/null || echo false)
+COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install" '{}' )
+COREDNS_READY=$(jq -r '.ready // false' $COREDNS_RES 2>/dev/null || echo false)
 if [ "$COREDNS_READY" = "true" ]; then
   ok "CoreDNS ready"
 else
@@ -53,7 +51,7 @@ fi
 log "tenant port = $PORT"
 log "connecting tenant with nginx chart ${CHART_VERSION}"
 
-api POST "/platform/connect/$CLUSTER_ID/$SUPABASE_PROJECT_ID" "$(cat <<EOF
+call_api_k8s POST "/platform/connect/$CLUSTER_ID/$SUPABASE_PROJECT_ID" "$(cat <<EOF
 {
   "chartSource": "oci://registry-1.docker.io/bitnamicharts/nginx",
   "chartVersion": "${CHART_VERSION}",
@@ -82,7 +80,7 @@ ok "tenant service listening on $PORT"
 
 # ── 4. bind DNS ────────────────────────────────────────────────────────
 log "binding $SUPABASE_FQDN:$PORT → tenant-$SUPABASE_PROJECT_ID"
-api PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" "$(cat <<EOF
+call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" "$(cat <<EOF
 { "boundFQDN": "${SUPABASE_FQDN}", "boundPort": ${PORT},
   "serviceName": "${SUPABASE_PROJECT_ID}" }
 EOF
