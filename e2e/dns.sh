@@ -21,7 +21,7 @@ log "installing ingress-nginx into $INGRESS_NS"
 INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install"
 INGRESS_BODY='{"serviceType":"LoadBalancer"}'
 INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
-[ "$($INGRESS_RES | jq -r .ready)" = "true" ] \
+[ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
   || fail "ingress-nginx did not become ready"
 ok "ingress-nginx ready"
 
