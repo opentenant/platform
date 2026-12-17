@@ -15,6 +15,7 @@ import { TFModule } from './tf/tf.module';
 import { TenantModule } from './tenant/tenant.module';
 import { ApiKeyModule } from './apikey/apikey.module';
 import { ConfModule } from './conf/conf.module';
+import { DnsModule } from './k8s/dns.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { ConfModule } from './conf/conf.module';
     }),
     TypeOrmModule.forFeature([Users]),
     ConfModule,
+    DnsModule,
     ApiKeyModule,
     K8sModule,
     TFModule,
