@@ -58,7 +58,7 @@ export class DnsService {
   ) {}
 
   // ─────────────────────────────────────────────────────────── CoreDNS status
-    async getCoreDnsStatus(
+  async getCoreDnsStatus(
     userId: string,
     clusterId: string,
   ): Promise<DnsStatusDTO> {
@@ -493,7 +493,7 @@ export class DnsService {
   }
 
   // ──────────────────────────────────────────────────────── CoreDNS install
-    async installCoreDns(
+  async installCoreDns(
     userId: string,
     clusterId: string,
     dto: InstallCoreDnsDTO,
@@ -709,11 +709,9 @@ export class DnsService {
 
     const helm = await withKubeconfig(cluster.kubeconfig);
     try {
-      await runCommand(
-        'helm',
-        ['repo', 'add', 'metallb', METALLB_REPO],
-        { KUBECONFIG: helm.kubeconfigPath },
-      ).catch(() => undefined);
+      await runCommand('helm', ['repo', 'add', 'metallb', METALLB_REPO], {
+        KUBECONFIG: helm.kubeconfigPath,
+      }).catch(() => undefined);
       await runCommand('helm', ['repo', 'update', 'metallb'], {
         KUBECONFIG: helm.kubeconfigPath,
       });
@@ -771,9 +769,7 @@ export class DnsService {
     const group = 'metallb.io';
     const version = 'v1beta1';
     const plural =
-      body.kind === 'IPAddressPool'
-        ? 'ipaddresspools'
-        : 'l2advertisements';
+      body.kind === 'IPAddressPool' ? 'ipaddresspools' : 'l2advertisements';
     const name = body.metadata.name;
 
     try {

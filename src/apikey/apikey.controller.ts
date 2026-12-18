@@ -8,13 +8,25 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { ApiBearerAuth, ApiParam, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiParam,
+  ApiProperty,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { ApiKeyService } from './apikey.service';
 import { Apikey } from '../model/apikey.entity';
 
 import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
 import type { SupabaseContext } from '@supabase/server';
 import { supabaseEnv } from '../config';
+
+export class CreateApiKeyBodyDTO {
+  @ApiProperty()
+  expiration: number;
+  @ApiProperty()
+  roles: string[];
+}
 
 @Controller('apikey')
 @UseGuards(
@@ -54,7 +66,7 @@ export class ApiKeyController {
   @Post()
   @ApiResponse({ type: Apikey })
   async create(
-    @Body() body: { expiration: number; roles: string[] },
+    @Body() body: CreateApiKeyBodyDTO,
     @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
   ) {
     console.info(`create apikey body ${user?.id} `);
