@@ -34,7 +34,7 @@ export class ConfController {
   }
 
   @Post('charts')
-  @ApiResponse({ type: Settings })
+  @ApiResponse({ type: Charts })
   writeCharts(@Body() charts: Charts, @Request() { user }: ExtendedRequest) {
     this.checkPermission(user.data.roles, this.writePermissions);
     return this.conf.writeCharts(charts);
