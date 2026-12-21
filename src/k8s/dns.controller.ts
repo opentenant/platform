@@ -66,19 +66,15 @@ export class DnsController {
     );
   }
 
-  @Get('clusters/:clusterId/dns/tenants/:shared')
+  @Get('clusters/:clusterId/dns/tenants')
   @ApiParam({ name: 'clusterId' })
   @ApiResponse({ type: [TenantBindingDTO] })
   listBindings(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<TenantBindingDTO[]> {
     this.checkPermission(user.data.roles, this.readPermissions);
-    return this.service.listBindings(
-      shared === 'shared' ? 'shared' : user.id,
-      clusterId,
-    );
+    return this.service.listBindings(user.id, clusterId);
   }
 
   @Get('clusters/:clusterId/dns/tenants/:projectId/:shared')
