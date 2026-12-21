@@ -41,12 +41,12 @@ export class DnsController {
   @ApiResponse({ type: DnsStatusDTO })
   getDnsStatus(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<DnsStatusDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
     return this.service.getCoreDnsStatus(
-      shared ? 'shared' : user.id,
+      shared === 'shared' ? 'shared' : user.id,
       clusterId,
     );
   }
@@ -56,12 +56,12 @@ export class DnsController {
   @ApiResponse({ type: IngressStatusDTO })
   getIngressStatus(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<IngressStatusDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
     return this.service.getIngressStatus(
-      shared ? 'shared' : user.id,
+      shared === 'shared' ? 'shared' : user.id,
       clusterId,
     );
   }
@@ -71,11 +71,14 @@ export class DnsController {
   @ApiResponse({ type: [TenantBindingDTO] })
   listBindings(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<TenantBindingDTO[]> {
     this.checkPermission(user.data.roles, this.readPermissions);
-    return this.service.listBindings(shared ? 'shared' : user.id, clusterId);
+    return this.service.listBindings(
+      shared === 'shared' ? 'shared' : user.id,
+      clusterId,
+    );
   }
 
   @Get('clusters/:clusterId/dns/tenants/:projectId/:shared')
@@ -85,12 +88,12 @@ export class DnsController {
   getBinding(
     @Param('clusterId') clusterId: string,
     @Param('projectId') projectId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<TenantBindingDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
     return this.service.getBinding(
-      shared ? 'shared' : user.id,
+      shared === 'shared' ? 'shared' : user.id,
       clusterId,
       projectId,
     );
@@ -103,13 +106,13 @@ export class DnsController {
   setBinding(
     @Param('clusterId') clusterId: string,
     @Param('projectId') projectId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Body() body: SetTenantBindingDTO,
     @Request() { user }: ExtendedRequest,
   ): Promise<BindTenantResultDTO> {
     this.checkPermission(user.data.roles, this.writePermissions);
     return this.service.setBinding(
-      shared ? 'shared' : user.id,
+      shared === 'shared' ? 'shared' : user.id,
       clusterId,
       projectId,
       body,
@@ -123,12 +126,12 @@ export class DnsController {
   deleteBinding(
     @Param('clusterId') clusterId: string,
     @Param('projectId') projectId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<DeleteBindingResultDTO> {
     this.checkPermission(user.data.roles, this.writePermissions);
     return this.service.deleteBinding(
-      shared ? 'shared' : user.id,
+      shared === 'shared' ? 'shared' : user.id,
       clusterId,
       projectId,
     );
@@ -138,13 +141,13 @@ export class DnsController {
   @ApiResponse({ type: DnsStatusDTO })
   installCoreDns(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Body() body: InstallCoreDnsDTO,
     @Request() { user }: ExtendedRequest,
   ): Promise<DnsStatusDTO> {
     this.checkPermission(user.data.roles, this.fullPermissions);
     return this.service.installCoreDns(
-      shared ? 'shared' : user.id,
+      shared === 'shared' ? 'shared' : user.id,
       clusterId,
       body,
     );
@@ -155,14 +158,14 @@ export class DnsController {
   @ApiResponse({ type: IngressStatusDTO })
   installIngress(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: boolean,
+    @Param('shared') shared: 'public' | 'shared',
     @Body() body: InstallIngressDTO,
     @Request() { user }: ExtendedRequest,
   ): Promise<IngressStatusDTO> {
     console.info('instal ingress for cluster', { clusterId, body, user });
     this.checkPermission(user.data.roles, this.fullPermissions);
     return this.service.installIngress(
-      shared ? 'shared' : user.id,
+      shared === 'shared' ? 'shared' : user.id,
       clusterId,
       body,
     );
