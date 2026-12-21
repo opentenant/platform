@@ -87,11 +87,7 @@ export class DnsController {
     @Request() { user }: ExtendedRequest,
   ): Promise<TenantBindingDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
-    return this.service.getBinding(
-      user.id,
-      clusterId,
-      projectId,
-    );
+    return this.service.getBinding(user.id, clusterId, projectId);
   }
 
   @Put('clusters/:clusterId/dns/tenants/:projectId')
@@ -105,12 +101,7 @@ export class DnsController {
     @Request() { user }: ExtendedRequest,
   ): Promise<BindTenantResultDTO> {
     this.checkPermission(user.data.roles, this.writePermissions);
-    return this.service.setBinding(
-      user.id,
-      clusterId,
-      projectId,
-      body,
-    );
+    return this.service.setBinding(user.id, clusterId, projectId, body);
   }
 
   @Delete('clusters/:clusterId/dns/tenants/:projectId')
@@ -123,11 +114,7 @@ export class DnsController {
     @Request() { user }: ExtendedRequest,
   ): Promise<DeleteBindingResultDTO> {
     this.checkPermission(user.data.roles, this.writePermissions);
-    return this.service.deleteBinding(
-      user.id,
-      clusterId,
-      projectId,
-    );
+    return this.service.deleteBinding(user.id, clusterId, projectId);
   }
   @Post('clusters/:clusterId/dns/install/:shared')
   @ApiParam({ name: 'clusterId' })
