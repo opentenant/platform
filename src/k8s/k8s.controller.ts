@@ -110,14 +110,14 @@ export class K8sController {
   @ApiResponse({ type: EsoStatusDTO })
   getEsoStatus(
     @Param('clusterId') clusterId: string,
+    @Param('shared') shared: string,
     @Query('namespace') namespace: string | undefined,
     @Query('storeName') storeName: string | undefined,
-    @Param('shared') shared: boolean,
     @Request() { user }: ExtendedRequest,
   ): Promise<EsoStatusDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
     return this.eso.getStatus(
-      shared ? 'shared' : user!.id,
+      shared === "shared" ? 'shared' : user!.id,
       clusterId,
       namespace,
       storeName,
@@ -129,12 +129,12 @@ export class K8sController {
   @ApiResponse({ type: EsoStatusDTO })
   installEso(
     @Param('clusterId') clusterId: string,
+    @Param('shared') shared: string,
     @Body() body: InstallEsoDTO,
     @Request() { user }: ExtendedRequest,
-    @Param('shared') shared: boolean,
   ): Promise<EsoStatusDTO> {
     this.checkPermission(user.data.roles, this.writePermissions);
-    return this.eso.install(shared ? 'shared' : user!.id, clusterId, body);
+    return this.eso.install(shared === "shared" ? 'shared' : user!.id, clusterId, body);
   }
 
   private checkPermission(roles: string[], permissions: string[]) {
