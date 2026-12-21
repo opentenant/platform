@@ -77,57 +77,54 @@ export class DnsController {
     return this.service.listBindings(user.id, clusterId);
   }
 
-  @Get('clusters/:clusterId/dns/tenants/:projectId/:shared')
+  @Get('clusters/:clusterId/dns/tenants/:projectId')
   @ApiParam({ name: 'clusterId' })
   @ApiParam({ name: 'projectId' })
   @ApiResponse({ type: TenantBindingDTO })
   getBinding(
     @Param('clusterId') clusterId: string,
     @Param('projectId') projectId: string,
-    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<TenantBindingDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
     return this.service.getBinding(
-      shared === 'shared' ? 'shared' : user.id,
+      user.id,
       clusterId,
       projectId,
     );
   }
 
-  @Put('clusters/:clusterId/dns/tenants/:projectId/:shared')
+  @Put('clusters/:clusterId/dns/tenants/:projectId')
   @ApiParam({ name: 'clusterId' })
   @ApiParam({ name: 'projectId' })
   @ApiResponse({ type: BindTenantResultDTO })
   setBinding(
     @Param('clusterId') clusterId: string,
     @Param('projectId') projectId: string,
-    @Param('shared') shared: 'public' | 'shared',
     @Body() body: SetTenantBindingDTO,
     @Request() { user }: ExtendedRequest,
   ): Promise<BindTenantResultDTO> {
     this.checkPermission(user.data.roles, this.writePermissions);
     return this.service.setBinding(
-      shared === 'shared' ? 'shared' : user.id,
+      user.id,
       clusterId,
       projectId,
       body,
     );
   }
 
-  @Delete('clusters/:clusterId/dns/tenants/:projectId/:shared')
+  @Delete('clusters/:clusterId/dns/tenants/:projectId')
   @ApiParam({ name: 'clusterId' })
   @ApiParam({ name: 'projectId' })
   @ApiResponse({ type: DeleteBindingResultDTO })
   deleteBinding(
     @Param('clusterId') clusterId: string,
     @Param('projectId') projectId: string,
-    @Param('shared') shared: 'public' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<DeleteBindingResultDTO> {
     this.checkPermission(user.data.roles, this.writePermissions);
     return this.service.deleteBinding(
-      shared === 'shared' ? 'shared' : user.id,
+      user.id,
       clusterId,
       projectId,
     );
