@@ -47,7 +47,10 @@ export class TFProcessor {
 
       await this.tfService.updateRunStatus(tfId, 'running');
 
-      const cluster = await this.k8s.readCluster(userId, run.cluster);
+      const cluster = await this.k8s.readCluster(
+        run?.data.shared ? 'shared' : userId,
+        run.cluster,
+      );
 
       console.info('before exec run on cluster', cluster.id);
 

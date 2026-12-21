@@ -48,6 +48,9 @@ export class TfRunDTO {
     description: 'Run `terraform plan` only. Non-zero exit = drift or error.',
   })
   planOnly?: boolean;
+
+  @ApiProperty()
+  shared?: boolean;
 }
 
 export interface TfRunOptions {
