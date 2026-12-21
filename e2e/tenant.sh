@@ -55,7 +55,7 @@ CLUSTER_SECRET_STORE_NAME="${CLUSTER_SECRET_STORE_NAME:-vault-backend}"
 
 # ---- 1.5 Install ESO + ClusterSecretStore ----
 log "▶  install ESO + ClusterSecretStore '${CLUSTER_SECRET_STORE_NAME}'"
-INSTALL_RESP=$(call_api_k8s POST "/k8s/clusters/${CLUSTER_ID}/eso/install" "$(jq -n \
+INSTALL_RESP=$(call_api_k8s POST "/k8s/clusters/${CLUSTER_ID}/eso/install/" "$(jq -n \
   --arg ns "$ESO_NAMESPACE" \
   --arg ver "$ESO_VERSION" \
   --arg store "$CLUSTER_SECRET_STORE_NAME" \
@@ -72,7 +72,7 @@ ok "ESO installed and store ready"
 
 log "▶  verify via status endpoint"
 STATUS_RESP=$(call_api_k8s GET \
-  "/k8s/clusters/${CLUSTER_ID}/eso/status?namespace=${ESO_NAMESPACE}&storeName=${CLUSTER_SECRET_STORE_NAME}")
+  "/k8s/clusters/${CLUSTER_ID}/eso/status/?namespace=${ESO_NAMESPACE}&storeName=${CLUSTER_SECRET_STORE_NAME}")
 
 [[ "$(printf '%s' "$STATUS_RESP" | jget '.installed')"  == "true" ]] \
   || fail "status says ESO missing: $STATUS_RESP"

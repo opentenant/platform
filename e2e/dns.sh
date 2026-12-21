@@ -27,7 +27,7 @@ fail() { printf '\033[1;31m[dns] ✗\033[0m %s\n' "$*"; exit 1; }
 
 # ── 1. install traefik ────────────────────────────────────────────
 log "installing traefik into $INGRESS_NS"
-INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install"
+INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/"
 METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
 INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
   '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
@@ -50,7 +50,7 @@ ok "ingress-traefik reachable at $LB"
 
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
 log "ensuring CoreDNS"
-COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install" '{}' )
+COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/" '{}' )
 ok "CoreDNS ready"
 
 # ── 3. deploy nginx tenant ─────────────────────────────────────────────
@@ -116,7 +116,7 @@ ok "terraform run succeeded (exit 0)"
 
 # ── 4. bind DNS ────────────────────────────────────────────────────────
 log "binding $TENANT_FQDN:$PORT → tenant-$SUPABASE_PROJECT_ID"
-call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" "$(cat <<EOF
+call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID/" "$(cat <<EOF
 { "boundFQDN": "${TENANT_FQDN}", "boundPort": ${PORT},
   "serviceName": "${SUPABASE_PROJECT_ID}" }
 EOF
