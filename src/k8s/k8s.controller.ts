@@ -115,7 +115,7 @@ export class K8sController {
     @Param('shared') shared: boolean,
     @Request() { user }: ExtendedRequest,
   ): Promise<EsoStatusDTO> {
-    this.checkPermission(user.data.roles, this.writePermissions);
+    this.checkPermission(user.data.roles, this.readPermissions);
     return this.eso.getStatus(
       shared ? 'shared' : user!.id,
       clusterId,
