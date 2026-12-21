@@ -40,7 +40,7 @@ ok "ingress-traefik ready"
 log "waiting for ingress-traefik LoadBalancer address"
 LB=""
 for _ in $(seq 1 60); do
-  LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status" \
+  LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status/" \
     | jq -r '.loadBalancerIP // .loadBalancerHost // empty')
   [ -n "$LB" ] && break
   sleep 2
