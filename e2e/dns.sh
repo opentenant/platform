@@ -27,7 +27,7 @@ fail() { printf '\033[1;31m[dns] ✗\033[0m %s\n' "$*"; exit 1; }
 
 # ── 1. install traefik ────────────────────────────────────────────
 log "installing traefik into $INGRESS_NS"
-INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/"
+INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/false"
 METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
 INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
   '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
@@ -40,7 +40,7 @@ ok "ingress-traefik ready"
 log "waiting for ingress-traefik LoadBalancer address"
 LB=""
 for _ in $(seq 1 60); do
-  LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status/" \
+  LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status/false" \
     | jq -r '.loadBalancerIP // .loadBalancerHost // empty')
   [ -n "$LB" ] && break
   sleep 2
@@ -50,7 +50,7 @@ ok "ingress-traefik reachable at $LB"
 
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
 log "ensuring CoreDNS"
-COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/" '{}' )
+COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/false" '{}' )
 ok "CoreDNS ready"
 
 # ── 3. deploy nginx tenant ─────────────────────────────────────────────
