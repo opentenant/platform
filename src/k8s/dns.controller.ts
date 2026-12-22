@@ -41,7 +41,7 @@ export class DnsController {
   @ApiResponse({ type: DnsStatusDTO })
   getDnsStatus(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: 'public' | 'shared',
+    @Param('shared') shared: 'private' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<DnsStatusDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
@@ -56,7 +56,7 @@ export class DnsController {
   @ApiResponse({ type: IngressStatusDTO })
   getIngressStatus(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: 'public' | 'shared',
+    @Param('shared') shared: 'private' | 'shared',
     @Request() { user }: ExtendedRequest,
   ): Promise<IngressStatusDTO> {
     this.checkPermission(user.data.roles, this.readPermissions);
@@ -121,7 +121,7 @@ export class DnsController {
   @ApiResponse({ type: DnsStatusDTO })
   installCoreDns(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: 'public' | 'shared',
+    @Param('shared') shared: 'private' | 'shared',
     @Body() body: InstallCoreDnsDTO,
     @Request() { user }: ExtendedRequest,
   ): Promise<DnsStatusDTO> {
@@ -138,7 +138,7 @@ export class DnsController {
   @ApiResponse({ type: IngressStatusDTO })
   installIngress(
     @Param('clusterId') clusterId: string,
-    @Param('shared') shared: 'public' | 'shared',
+    @Param('shared') shared: 'private' | 'shared',
     @Body() body: InstallIngressDTO,
     @Request() { user }: ExtendedRequest,
   ): Promise<IngressStatusDTO> {
