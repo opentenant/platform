@@ -13,7 +13,7 @@ export class TfRunDTO {
   @ApiProperty()
   clusterId: string;
 
-  @ApiProperty({ enum: ['running', 'succeeded', 'failed'] })
+  @ApiProperty({ enum: ['running', 'succeeded', 'failed', "created"] })
   status: TfRunStatus;
 
   @ApiProperty()
