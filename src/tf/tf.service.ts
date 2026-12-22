@@ -56,7 +56,7 @@ export class TFService {
     if (existing?.status !== 'created') throw new Error('wrong_status');
 
     const activeRuns = await this.getByStatus({
-      userId: existing.data.shared ? 'shared' : existing.user_id,
+      userId,
       cluster: existing.cluster,
     });
 
