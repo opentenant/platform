@@ -2,7 +2,6 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
@@ -27,8 +26,10 @@ export class TFService {
   ) {}
 
   async createRun(userId: string, dto: TfRunDTO): Promise<TF | null> {
+    console.info({createRun:dto})
+    const shared = dto.shared === true ? 'shared' : userId
     const cluster = await this.k8s.readCluster(
-      dto.shared ? 'shared' : userId,
+      shared,
       dto.clusterId,
     );
     if (!cluster.valid) throw new BadRequestException('cluster_invalid');
