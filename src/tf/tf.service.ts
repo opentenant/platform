@@ -16,7 +16,6 @@ import { config } from '../config';
 
 @Injectable()
 export class TFService {
-  private readonly activeRuns = new Map<string, true>();
   constructor(
     @InjectRepository(TF)
     private tfRepo: Repository<TF>,
@@ -28,14 +27,11 @@ export class TFService {
   ) {}
 
   async createRun(userId: string, dto: TfRunDTO): Promise<TF | null> {
-    const cluster = await this.k8s.readCluster(userId, dto.clusterId);
+    const cluster = await this.k8s.readCluster(
+      dto.shared ? 'shared' : userId,
+      dto.clusterId,
+    );
     if (!cluster.valid) throw new BadRequestException('cluster_invalid');
-
-    const key = `${userId}/${dto.clusterId}`;
-
-    if (this.activeRuns.has(key)) {
-      throw new ConflictException('run_already_in_progress');
-    }
 
     const run: TfRunDTO = {
       ...dto,
@@ -60,7 +56,7 @@ export class TFService {
     if (existing?.status !== 'created') throw new Error('wrong_status');
 
     const activeRuns = await this.getByStatus({
-      userId,
+      userId: existing.data.shared ? 'shared' : existing.user_id,
       cluster: existing.cluster,
     });
 
