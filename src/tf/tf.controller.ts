@@ -21,6 +21,7 @@ import { supabaseEnv } from '../config';
 import { TFService } from './tf.service';
 import { LogsResponse, TfRunDTO } from './types';
 import { TF } from '../model/tf.entity';
+import type { ExtendedRequest } from '../types';
 
 @Controller('k8s')
 @UseGuards(withSupabase({ auth: 'user', env: supabaseEnv }))
@@ -87,11 +88,11 @@ export class TFController {
   async renderLogs(
     @Param() params: { id: string },
     @Query() query: { from: string; direction: 'ASC' | 'DESC' },
-    @Request() req: Request & { user: string },
+    @Request() { user }: ExtendedRequest,
   ) {
     return await this.service.getRenderLogs(
       params.id,
-      req.user,
+      user.id,
       query.from,
       query.direction,
     );
