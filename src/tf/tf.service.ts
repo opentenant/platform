@@ -26,12 +26,9 @@ export class TFService {
   ) {}
 
   async createRun(userId: string, dto: TfRunDTO): Promise<TF | null> {
-    console.info({createRun:dto})
-    const shared = dto.shared === true ? 'shared' : userId
-    const cluster = await this.k8s.readCluster(
-      shared,
-      dto.clusterId,
-    );
+    console.info({ createRun: dto });
+    const shared = dto.shared === true ? 'shared' : userId;
+    const cluster = await this.k8s.readCluster(shared, dto.clusterId);
     if (!cluster.valid) throw new BadRequestException('cluster_invalid');
 
     const run: TfRunDTO = {

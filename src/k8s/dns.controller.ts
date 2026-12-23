@@ -116,6 +116,7 @@ export class DnsController {
     this.checkPermission(user.data.roles, this.writePermissions);
     return this.service.deleteBinding(user.id, clusterId, projectId);
   }
+
   @Post('clusters/:clusterId/dns/install/:shared')
   @ApiParam({ name: 'clusterId' })
   @ApiResponse({ type: DnsStatusDTO })
