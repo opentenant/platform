@@ -88,11 +88,11 @@ export class TFController {
   async renderLogs(
     @Param() params: { id: string },
     @Query() query: { from: string; direction: 'ASC' | 'DESC' },
-    @Request() { user }: ExtendedRequest,
+    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
   ) {
     return await this.service.getRenderLogs(
       params.id,
-      user.id,
+      user!.id,
       query.from,
       query.direction,
     );
