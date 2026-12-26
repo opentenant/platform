@@ -273,11 +273,12 @@ export class DnsService {
         apiVersion: 'networking.k8s.io/v1',
         kind: 'Ingress',
         metadata: {
-          name: `tenant-${projectId}`,
+          name: `${projectId}`,
           namespace,
           labels: {
-            'app.kubernetes.io/managed-by': 'opentenant',
-            'opentenant.io/project': projectId,
+            'app.kubernetes.io/part-of': 'opentenant',
+            'opentenant.io/tenant': projectId,
+            'opentenant.io/user': userId,
           },
         },
         spec: {
@@ -293,7 +294,7 @@ export class DnsService {
                     backend: {
                       service: {
                         name: serviceName,
-                        port: { number: boundPort },
+                        port: { number: 80 },
                       },
                     },
                   },
