@@ -88,24 +88,6 @@ log "⏳ Waiting for terraform run..."
 FINAL=$(poll_run "$RUN_ID" 80)
 ok "terraform run succeeded (exit 0)"
 
-# ---- 4. Wait for completion ----
-# log "⏳ Waiting for terraform run..."
-# FINAL=$(poll_run "$RUN_ID" 120)
-# ok "terraform run succeeded (exit 0)"
-# sleep 10
-# Background watcher: snapshot pod + events every 5s so we can diagnose
-# --wait timeouts even after atomic rollback removes the release.
-
-
-if ! FINAL=$(poll_run "$RUN_ID" 120); then
-  kill $WATCH_PID 2>/dev/null || true
-  log "terraform failed; watcher captured:"
-  tail -80 "$WATCH_LOG"
-  fail "terraform run did not complete; check GET /k8s/terraform/runs/$RUN_ID"
-fi
-kill $WATCH_PID 2>/dev/null || true
-ok "terraform run succeeded (exit 0)"
-
 # ── 4. bind DNS ────────────────────────────────────────────────────────
 log "binding $TENANT_FQDN:$PORT → $PROJECT_ID"
 call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$PROJECT_ID" "$(cat <<EOF
