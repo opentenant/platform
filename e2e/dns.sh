@@ -148,9 +148,7 @@ fi
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
-# curl -v "http://${SUPABASE_FQDN}"
-
-# sleep 10
+sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
 log "curl http://$TENANT_FQDN:$ING_PORT (up to 60s — waiting on ingress propagate)"
 
@@ -167,10 +165,5 @@ if ! grep -qi 'nginx' <<<"$BODY"; then
 fi
 
 ok "nginx responded on $TENANT_FQDN (via port $PORT)"
-
-# Also prove the response came through the ingress, not a stray LB
-# HEADERS=$(curl -sI --max-time 5 "http://$TENANT_FQDN" || true)
-# grep -qi '^server: nginx' <<<"$HEADERS" \
-#   || log "note: no 'server: nginx' header — response body matched but header did not"
 
 ok "dns e2e passed"
