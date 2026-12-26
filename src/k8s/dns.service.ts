@@ -315,7 +315,7 @@ export class DnsService {
         console.error('apply dns err', err);
         if (code !== 409) throw err;
         await networking.replaceNamespacedIngress({
-          name: `${projectId}`,
+          name: `tenant-${projectId}`,
           namespace,
           body,
         });
