@@ -148,6 +148,8 @@ fi
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
+curl -v 'http://${SUPABASE_FQDN}'
+
 # sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
 log "curl http://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"
