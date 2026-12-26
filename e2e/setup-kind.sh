@@ -5,7 +5,7 @@ source "${SCRIPT_DIR}/helpers.sh"
 
 : "${SUPABASE_FQDN:?SUPABASE_FQDN not set (needed for kind apiServerAddress)}"
 KIND_CLUSTER="${KIND_CLUSTER:-opentenant-e2e}"
-CPK_VERSION="${CPK_VERSION:-v0.7.0}"
+CPK_VERSION="${CPK_VERSION:-v0.12.0}"
 CPK_CONTAINER="${CPK_CONTAINER:-cloud-provider-kind}"
 CPK_IMAGE="${CPK_IMAGE:-registry.k8s.io/cloud-provider-kind/cloud-controller-manager:${CPK_VERSION}}"
 CPK_LOG="${CPK_LOG:-/tmp/cloud-provider-kind.log}"

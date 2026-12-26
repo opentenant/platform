@@ -596,6 +596,7 @@ export class DnsService {
       console.error('serviceType_invalid', serviceType);
       throw new BadRequestException('serviceType_invalid');
     }
+    await this.ensureLoadBalancer(userId, clusterId, dto.metallb);
 
     const helm = await withKubeconfig(cluster.kubeconfig);
     try {
@@ -664,9 +665,9 @@ export class DnsService {
     for (let i = 0; i < 20; i++) {
       await new Promise((r) => setTimeout(r, 1500));
       const s = await this.getIngressStatus(userId, clusterId);
-      if (s.ready) {
-        return this.ensureLoadBalancer(userId, clusterId, dto.metallb);
-      }
+      // if (s.ready) {
+      //   return this.ensureLoadBalancer(userId, clusterId, dto.metallb);
+      // }
     }
     return this.getIngressStatus(userId, clusterId);
   }
