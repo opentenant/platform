@@ -600,6 +600,11 @@ export class DnsService {
       await runCommand('helm', ['repo', 'update', 'traefik'], {
         KUBECONFIG: helm.kubeconfigPath,
       });
+      const crdLink = "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml"
+      
+      await runCommand('kubectl', ["apply", "-f", crdLink],{
+        KUBECONFIG: helm.kubeconfigPath,
+      })
 
       const args = [
         'upgrade',
