@@ -53,11 +53,11 @@ else
   docker pull "$CPK_IMAGE" || fail "docker pull failed: ${CPK_IMAGE}"
 
   log "Starting cloud-provider-kind container (host network)…"
-  docker run -d \
+  sudo docker run -d \
     --name "$CPK_CONTAINER" \
     --network host \
     -v /var/run/docker.sock:/var/run/docker.sock \
-    "$CPK_IMAGE" \
+    "$CPK_IMAGE" -enable-lb-port-mapping \
     >/dev/null || fail "docker run failed for ${CPK_IMAGE}"
 
   STARTED_CPK=1
