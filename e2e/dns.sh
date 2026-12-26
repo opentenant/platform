@@ -164,6 +164,7 @@ if ! grep -qi 'nginx' <<<"$BODY"; then
   fail "nginx did not respond on $TENANT_FQDN (via port $PORT)"
 fi
 
+
 ok "nginx responded on $TENANT_FQDN (via port $PORT)"
 
 ok "dns e2e passed"
