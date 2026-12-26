@@ -633,6 +633,8 @@ export class DnsService {
         '--set',
         'ports.web.exposedPort=80',
         '--set',
+        `service.type=${serviceType}`,
+        '--set',
         'ports.web.hostPort=80',
         // '--entryPoints.web.address=:80',
         '--debug',
