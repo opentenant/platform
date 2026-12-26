@@ -140,7 +140,7 @@ if [ "$(jq -r .dns /tmp/dns-bind.json)" = "true" ]; then
   ok "CoreDNS Corefile contains $TENANT_FQDN → $LB"
 fi
 
-sudo echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" >> /etc/hosts
+echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
 # sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
