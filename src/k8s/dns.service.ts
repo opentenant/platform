@@ -168,7 +168,7 @@ export class DnsService {
         const ing = svc.status?.loadBalancer?.ingress ?? [];
         status.loadBalancerHost = ing[0]?.hostname;
         status.loadBalancerIP = ing[0]?.ip;
-        status.ports = ing[0].ports;
+        status.ports = ing[0]?.ports;
       } catch {
         /* non-fatal */
       }
