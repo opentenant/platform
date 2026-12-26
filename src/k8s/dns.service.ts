@@ -27,6 +27,7 @@ import {
   TenantBindingDTO,
 } from './types';
 import { runCommand, withKubeconfig, writeValuesFile } from './helm';
+import { HelmTenant } from '../types';
 
 const DEFAULTS = {
   corednsNamespace: 'kube-system',
@@ -251,10 +252,10 @@ export class DnsService {
     const serviceName = dto.serviceName ?? tenant.serviceName ?? projectId;
 
     // Tenant entity is authoritative — persist first.
-    (tenant as any).boundFQDN = boundFQDN;
-    (tenant as any).boundPort = boundPort;
-    (tenant as any).namespace = namespace;
-    (tenant as any).serviceName = serviceName;
+    (tenant as HelmTenant).boundFQDN = boundFQDN;
+    (tenant as HelmTenant).boundPort = boundPort;
+    (tenant as HelmTenant).namespace = namespace;
+    (tenant as HelmTenant).serviceName = serviceName;
     await this.tenants.updateTenant(tenant);
 
     const kc = await this.k8s.getKubeConfigFor(userId, clusterId);
@@ -615,6 +616,8 @@ export class DnsService {
         `ingressClass.name=${ingressClass}`,
         '--set',
         'providers.kubernetesIngress.enabled=true',
+        '--set',
+        'ports.http.port=80',
         '--set',
         `service.type=${serviceType}`,
         '--debug',
