@@ -40,13 +40,13 @@ const DEFAULTS = {
 } as const;
 
 const COREDNS_REPO = 'https://coredns.github.io/helm';
-const COREDNS_CHART_VERSION = '1.36.1';
+const COREDNS_CHART_VERSION = '1.50.10';
 
 const TRAEFIK_REPO = 'https://traefik.github.io/charts';
-const TRAEFIK_CHART_VERSION = '34.2.0';
+const TRAEFIK_CHART_VERSION = '43.4.0';
 
 const METALLB_REPO = 'https://metallb.github.io/metallb';
-const METALLB_CHART_VERSION = '0.14.9';
+const METALLB_CHART_VERSION = '0.16.2';
 const METALLB_NAMESPACE = 'metallb-system';
 
 @Injectable()
@@ -615,6 +615,10 @@ export class DnsService {
         'ingressClass.enabled=true',
         '--set',
         `ingressClass.name=${ingressClass}`,
+        '--set',
+        'providers.kubernetesGateway.enabled=true',
+        '--set',
+        'gateway.listeners.web.namespacePolicy.from=All',
         '--set',
         'providers.kubernetesIngress.enabled=true',
         '--set',
