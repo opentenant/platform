@@ -30,7 +30,7 @@ log "installing traefik into $INGRESS_NS"
 INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/private"
 METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
 INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
-  '{serviceType:"ClusterIP", metallb:{addresses:[$addr]}}')
+  '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
 INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
 [ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
   || fail "ingress-traefik did not become ready"

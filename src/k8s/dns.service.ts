@@ -191,6 +191,7 @@ export class DnsService {
     } catch (err) {
       status.message = err instanceof Error ? err.message : String(err);
     }
+    console.info({'ingressStatus':status})
     return status;
   }
 
@@ -636,7 +637,6 @@ export class DnsService {
         'ports.web.exposedPort=80',
         '--set',
         'ports.web.hostPort=80',
-        // '--entryPoints.web.address=:80',
         '--debug',
       ];
       if (dto.force) args.push('--force');
