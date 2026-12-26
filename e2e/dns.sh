@@ -13,7 +13,7 @@ source "${SCRIPT_DIR}/helpers.sh"
 : "${SUPABASE_FQDN:?set SUPABASE_FQDN}"     # LB IP (also kind apiServerAddress)
 : "${SUPABASE_PROJECT_ID:?set SUPABASE_PROJECT_ID}"
 
-TENANT_FQDN="${TENANT_FQDN:-${SUPABASE_FQDN}.nip.io}"
+TENANT_FQDN="dev.opentenant.org"
 
 TENANT_NS="opentenant-$SUPABASE_PROJECT_ID"
 INGRESS_NS="traefik"
