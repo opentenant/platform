@@ -10,6 +10,7 @@ import {
   CustomObjectsApi,
   KubeConfig,
   NetworkingV1Api,
+  NetworkingV1ApiCreateNamespacedIngressRequest
 } from '@kubernetes/client-node';
 
 import { K8sService } from './k8s.service';
@@ -271,7 +272,7 @@ export class DnsService {
     // ── 1. Upsert the Ingress for this tenant.
     try {
       const networking = kc.makeApiClient(NetworkingV1Api);
-      const body: any = {
+      const body: NetworkingV1ApiCreateNamespacedIngressRequest["body"] = {
         apiVersion: 'networking.k8s.io/v1',
         kind: 'Ingress',
         metadata: {
@@ -284,7 +285,7 @@ export class DnsService {
           },
         },
         spec: {
-          ingressClassName: DEFAULTS.ingressClass,
+          // ingressClassName: DEFAULTS.ingressClass,
           rules: [
             {
               host: boundFQDN,
