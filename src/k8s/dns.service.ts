@@ -632,6 +632,8 @@ export class DnsService {
         'ports.web.port=80',
         '--set',
         'ports.web.exposedPort=80',
+        '--set',
+        'ports.web.hostPort=80',
         // '--entryPoints.web.address=:80',
         '--debug',
       ];
