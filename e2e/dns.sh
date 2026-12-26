@@ -48,6 +48,10 @@ done
 [ -n "$LB" ] || fail "ingress-traefik LoadBalancer never got an address"
 ok "ingress-traefik reachable at $LB"
 
+log "check traefik reachable"
+
+curl -v --max-time 5 "http://$SUPABASE_FQDN"
+
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
 log "ensuring CoreDNS"
 COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/private" '{}' )
@@ -102,7 +106,6 @@ ok "Ingress created (dns=$(jq -r .dns /tmp/dns-bind.json))"
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
-curl -v --max-time 5 "http://$SUPABASE_FQDN"
 
 sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────

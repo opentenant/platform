@@ -315,7 +315,7 @@ export class DnsService {
         console.error('apply dns err', err);
         if (code !== 409) throw err;
         await networking.replaceNamespacedIngress({
-          name: `tenant-${projectId}`,
+          name: `${projectId}`,
           namespace,
           body,
         });
@@ -636,7 +636,7 @@ export class DnsService {
         '--set',
         'providers.kubernetesIngress.enabled=true',
         '--set',
-        'ports.web.port=80',
+        'ports.web.port=8000',
         '--set',
         'ports.web.exposedPort=80',
         '--set',
