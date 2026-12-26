@@ -161,12 +161,12 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 
-# if ! grep -qi 'nginx' <<<"$BODY"; then
-#   echo "body: $BODY"
-#   fail "nginx did not respond on $TENANT_FQDN (via port $PORT)"
-# fi
+if ! grep -qi 'nginx' <<<"$BODY"; then
+  echo "body: $BODY"
+  fail "nginx did not respond on $TENANT_FQDN (via port $PORT)"
+fi
 
-# ok "nginx responded on $TENANT_FQDN (via port $PORT)"
+ok "nginx responded on $TENANT_FQDN (via port $PORT)"
 
 # Also prove the response came through the ingress, not a stray LB
 # HEADERS=$(curl -sI --max-time 5 "http://$TENANT_FQDN" || true)
