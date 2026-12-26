@@ -148,15 +148,15 @@ fi
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
-curl -v "http://${SUPABASE_FQDN}"
+# curl -v "http://${SUPABASE_FQDN}"
 
 # sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
-log "curl http://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"
+log "curl http://$TENANT_FQDN:$ING_PORT (up to 60s — waiting on ingress propagate)"
 
 BODY=""
 for _ in $(seq 1 30); do
-  BODY=$(curl -v --max-time 5 "http://$TENANT_FQDN" || true)
+  BODY=$(curl -v --max-time 5 "http://$TENANT_FQDN:$ING_PORT" || true)
   grep -qi 'nginx' <<<"$BODY" && break
   sleep 2
 done
