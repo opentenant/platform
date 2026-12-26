@@ -601,7 +601,7 @@ export class DnsService {
         KUBECONFIG: helm.kubeconfigPath,
       });
       const crdLink = "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml"
-      
+
       await runCommand('kubectl', ["apply", "-f", crdLink],{
         KUBECONFIG: helm.kubeconfigPath,
       })
@@ -626,12 +626,12 @@ export class DnsService {
         'gateway.listeners.web.namespacePolicy.from=All',
         '--set',
         'providers.kubernetesIngress.enabled=true',
-        // '--set',
-        // 'ports.web.port=80',
-        // '--set',
-        // 'ports.web.exposedPort=80',
-        // '--set',
-        // 'entrypoints.web.address=:80',
+        '--set',
+        'ports.web.port=80',
+        '--set',
+        'ports.web.exposedPort=80',
+        '--set',
+        'entryPoints.web.address=:80',
         '--debug',
       ];
       if (dto.force) args.push('--force');
