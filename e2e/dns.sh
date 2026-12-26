@@ -61,13 +61,7 @@ call_api POST "/platform/connect/$CLUSTER_ID/$SUPABASE_PROJECT_ID" "$(cat <<EOF
 {
   "chartSource": "oci://registry-1.docker.io/bitnamicharts/nginx",
   "chartVersion": "${CHART_VERSION}",
-  "boundFQDN": "${TENANT_FQDN}",
-  "boundPort": ${PORT},
-  "env": { "TENANT_PORT": "${PORT}" },
-  "defaultValues": {
-    "service":       { "type": "ClusterIP", "ports": { "http": ${PORT} } },
-    "containerPorts":{ "http": ${PORT} }
-  }
+  "boundFQDN": "${TENANT_FQDN}"
 }
 EOF
 )" | jq .
@@ -117,7 +111,7 @@ ok "terraform run succeeded (exit 0)"
 # ── 4. bind DNS ────────────────────────────────────────────────────────
 log "binding $TENANT_FQDN:$PORT → tenant-$SUPABASE_PROJECT_ID"
 call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$SUPABASE_PROJECT_ID" "$(cat <<EOF
-{ "boundFQDN": "${TENANT_FQDN}", "boundPort": ${PORT},
+{ "boundFQDN": "${TENANT_FQDN}",
   "serviceName": "${SUPABASE_PROJECT_ID}" }
 EOF
 )" | tee /tmp/dns-bind.json | jq .
