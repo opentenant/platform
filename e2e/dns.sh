@@ -145,16 +145,19 @@ if [ "$(jq -r .dns /tmp/dns-bind.json)" = "true" ]; then
     || fail "CoreDNS Corefile missing $TENANT_FQDN"
   ok "CoreDNS Corefile contains $TENANT_FQDN → $LB"
 fi
+
+sudo echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" >> /etc/hosts
+
 # sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
-# log "curl http://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"
+log "curl http://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"
 
-# BODY=""
-# for _ in $(seq 1 30); do
-#   BODY=$(curl -v --resolve "$TENANT_FQDN:80:$SUPABASE_FQDN" -sfL --max-time 5 "http://$TENANT_FQDN" || true)
-#   grep -qi 'nginx' <<<"$BODY" && break
-#   sleep 2
-# done
+BODY=""
+for _ in $(seq 1 30); do
+  BODY=$(curl -v --max-time 5 "http://$TENANT_FQDN" || true)
+  grep -qi 'nginx' <<<"$BODY" && break
+  sleep 2
+done
 
 # if ! grep -qi 'nginx' <<<"$BODY"; then
 #   echo "body: $BODY"
