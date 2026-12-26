@@ -50,7 +50,7 @@ ok "ingress-traefik reachable at $LB"
 
 log "check traefik reachable"
 
-curl -v --max-time 5 "https://$SUPABASE_FQDN"
+curl -v --max-time 5 "http://$SUPABASE_FQDN:30000"
 
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
 log "ensuring CoreDNS"
@@ -109,11 +109,11 @@ echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
 sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
-log "curl https://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"
+log "curl http://$TENANT_FQDN:30000 (up to 60s — waiting on ingress propagate)"
 
 BODY=""
 for _ in $(seq 1 30); do
-  BODY=$(curl -v --max-time 5 "https://$TENANT_FQDN" || true)
+  BODY=$(curl -v --max-time 5 "http://$TENANT_FQDN:30000" || true)
   grep -qi 'nginx' <<<"$BODY" && break
   sleep 2
 done
