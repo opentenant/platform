@@ -133,7 +133,7 @@ ok "status endpoint confirms ready"
 # ok "terraform run succeeded (exit 0)"
 
 # # ---- 5. Verify cluster state ----
-# NAMESPACE="${NAMESPACE_PREFIX}${PROJECT_ID}"
+export NAMESPACE="${NAMESPACE_PREFIX}${PROJECT_ID}"
 # log "🔍 Verifying namespace ${NAMESPACE}..."
 # kubectl --context "$K8S_CONTEXT" get ns "$NAMESPACE" >/dev/null \
 #   || fail "namespace ${NAMESPACE} was not created"
