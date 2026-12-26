@@ -168,6 +168,7 @@ export class DnsService {
         const ing = svc.status?.loadBalancer?.ingress ?? [];
         status.loadBalancerHost = ing[0]?.hostname;
         status.loadBalancerIP = ing[0]?.ip;
+        status.ports = ing[0].ports;
       } catch {
         /* non-fatal */
       }
@@ -191,7 +192,7 @@ export class DnsService {
     } catch (err) {
       status.message = err instanceof Error ? err.message : String(err);
     }
-    console.info({'ingressStatus':JSON.stringify(status)})
+    console.info({ ingressStatus: JSON.stringify(status) });
     return status;
   }
 
@@ -310,7 +311,7 @@ export class DnsService {
         await networking.createNamespacedIngress({ namespace, body });
       } catch (err: any) {
         const code = err?.response?.statusCode ?? err?.code;
-        console.error('apply dns err', err)
+        console.error('apply dns err', err);
         if (code !== 409) throw err;
         await networking.replaceNamespacedIngress({
           name: `tenant-${projectId}`,
@@ -602,11 +603,12 @@ export class DnsService {
       await runCommand('helm', ['repo', 'update', 'traefik'], {
         KUBECONFIG: helm.kubeconfigPath,
       });
-      const crdLink = "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml"
+      const crdLink =
+        'https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml';
 
-      await runCommand('kubectl', ["apply", "-f", crdLink],{
+      await runCommand('kubectl', ['apply', '-f', crdLink], {
         KUBECONFIG: helm.kubeconfigPath,
-      })
+      });
 
       const args = [
         'upgrade',

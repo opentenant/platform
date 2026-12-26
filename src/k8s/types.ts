@@ -1,3 +1,4 @@
+import { V1PortStatus } from '@kubernetes/client-node';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class RegisterClusterDTO {
@@ -178,6 +179,8 @@ export class IngressStatusDTO {
   pods?: DnsPodStatusDTO[];
   @ApiProperty({ required: false }) message?: string;
   @ApiProperty({ required: false }) metalbInstalled?: boolean;
+  @ApiProperty()
+  ports?: V1PortStatus[];
 }
 
 export class TenantBindingDTO {
