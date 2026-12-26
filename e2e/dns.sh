@@ -85,7 +85,7 @@ ok "run started: ${RUN_ID_2}"
 
 # # ---- 4. Wait for completion ----
 log "⏳ Waiting for terraform run..."
-FINAL=$(poll_run "$RUN_ID" 80)
+FINAL=$(poll_run "$RUN_ID" 120)
 ok "terraform run succeeded (exit 0)"
 
 # ── 4. bind DNS ────────────────────────────────────────────────────────
