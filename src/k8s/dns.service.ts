@@ -192,7 +192,7 @@ export class DnsService {
     } catch (err) {
       status.message = err instanceof Error ? err.message : String(err);
     }
-    console.info({ ingressStatus: JSON.stringify(status) });
+    console.info({ ingressStatus: JSON.stringify(status, undefined, 2) });
     return status;
   }
 
