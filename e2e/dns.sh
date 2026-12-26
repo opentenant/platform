@@ -63,11 +63,7 @@ call_api POST "/platform/connect/$CLUSTER_ID/$PROJECT_ID" "$(cat <<EOF
   "chartVersion": "${CHART_VERSION}",
   "boundFQDN": "${TENANT_FQDN}",
   "boundPort": ${PORT},
-  "env": { "TENANT_PORT": "${PORT}" },
-  "defaultValues": {
-    "service":       { "type": "ClusterIP", "ports": { "http": ${PORT} } },
-    "containerPorts":{ "http": ${PORT} }
-  }
+  "env": { "TENANT_PORT": "${PORT}" }
 }
 EOF
 )" | jq .
