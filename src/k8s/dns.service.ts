@@ -310,6 +310,7 @@ export class DnsService {
         await networking.createNamespacedIngress({ namespace, body });
       } catch (err: any) {
         const code = err?.response?.statusCode ?? err?.code;
+        console.error('apply dns err', err)
         if (code !== 409) throw err;
         await networking.replaceNamespacedIngress({
           name: `tenant-${projectId}`,
