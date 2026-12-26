@@ -15,7 +15,7 @@ source "${SCRIPT_DIR}/helpers.sh"
 
 TENANT_FQDN="dev.opentenant.org"
 
-TENANT_NS="opentenant-$PRO"
+TENANT_NS=$NAMESPACE
 INGRESS_NS="traefik"
 CHART_VERSION="${NGINX_CHART_VERSION:-25.2.22}"   # override as needed
 DEF_PORT=8080
