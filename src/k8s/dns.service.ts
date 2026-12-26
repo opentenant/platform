@@ -308,7 +308,8 @@ export class DnsService {
       };
 
       try {
-        await networking.createNamespacedIngress({ namespace, body });
+        const netres = await networking.createNamespacedIngress({ namespace, body });
+        console.info({netres})
       } catch (err: any) {
         const code = err?.response?.statusCode ?? err?.code;
         console.error('apply dns err', err);
