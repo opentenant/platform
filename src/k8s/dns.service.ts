@@ -308,6 +308,7 @@ export class DnsService {
       };
 
       try {
+        console.info('before ingress upsert', body)
         const netres = await networking.createNamespacedIngress({ namespace, body });
         console.info({netres})
       } catch (err: any) {
@@ -315,7 +316,7 @@ export class DnsService {
         console.error('apply dns err', err);
         if (code !== 409) throw err;
         await networking.replaceNamespacedIngress({
-          name: `tenant-${projectId}`,
+          name: `${projectId}`,
           namespace,
           body,
         });
@@ -629,19 +630,21 @@ export class DnsService {
         `ingressClass.name=${ingressClass}`,
         '--set',
         'providers.kubernetesGateway.enabled=true',
-        // '--set',
-        // 'gateway.listeners.web.port=80',
-        '--set',
-        'gateway.listeners.web.namespacePolicy.from=All',
         '--set',
         'providers.kubernetesIngress.enabled=true',
+        '--set',
+        'ingressRoute.dashboard.entryPoints={web}',
+        '--set',
+        'gateway.listeners.web.namespacePolicy.from=All',
+        '--debug',
         // '--set',
         // 'ports.web.port=80',
         // '--set',
         // 'ports.web.exposedPort=80',
         // '--set',
         // 'ports.web.hostPort=80',
-        '--debug',
+        // '--set',
+        // 'gateway.listeners.web.port=80',
       ];
       if (dto.force) args.push('--force');
 
