@@ -625,10 +625,10 @@ export class DnsService {
         'ports.web.port=80',
         '--set',
         'ports.web.exposedPort=80',
-        '--set',
-        'entrypoints.web.address=:80',
-        '--set',
-        `service.type=${serviceType}`,
+        // '--set',
+        // 'entrypoints.web.address=:80',
+        // '--set',
+        // `service.type=${serviceType}`,
         '--debug',
       ];
       if (dto.force) args.push('--force');
