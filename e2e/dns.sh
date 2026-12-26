@@ -76,17 +76,7 @@ call_api POST "/platform/connect/$CLUSTER_ID/$PROJECT_ID" "$(cat <<EOF
 EOF
 )" | jq .
 
-# ── 4. bind DNS ────────────────────────────────────────────────────────
-log "binding $TENANT_FQDN:$PORT → $PROJECT_ID"
-call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$PROJECT_ID" "$(cat <<EOF
-{ "boundFQDN": "${TENANT_FQDN}", "boundPort": ${PORT},
-  "serviceName": "${PROJECT_ID}" }
-EOF
-)" | tee /tmp/dns-bind.json | jq .
 
-[ "$(jq -r .ingress /tmp/dns-bind.json)" = "true" ] \
-  || fail "Ingress was not created"
-ok "Ingress created (dns=$(jq -r .dns /tmp/dns-bind.json))"
 
 # ---- 3. Trigger terraform apply ----
 log "➡️  Triggering terraform apply..."
@@ -104,6 +94,17 @@ log "⏳ Waiting for terraform run..."
 FINAL=$(poll_run "$RUN_ID" 120)
 ok "terraform run succeeded (exit 0)"
 
+# ── 4. bind DNS ────────────────────────────────────────────────────────
+log "binding $TENANT_FQDN:$PORT → $PROJECT_ID"
+call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$PROJECT_ID" "$(cat <<EOF
+{ "boundFQDN": "${TENANT_FQDN}", "boundPort": ${PORT},
+  "serviceName": "${PROJECT_ID}" }
+EOF
+)" | tee /tmp/dns-bind.json | jq .
+
+[ "$(jq -r .ingress /tmp/dns-bind.json)" = "true" ] \
+  || fail "Ingress was not created"
+ok "Ingress created (dns=$(jq -r .dns /tmp/dns-bind.json))"
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
