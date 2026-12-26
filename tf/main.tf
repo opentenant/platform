@@ -154,7 +154,7 @@ resource "kubernetes_manifest" "tenant_external_secret" {
     kind       = "ExternalSecret"
 
     metadata = {
-      name      = "${each.value.project_id}-supabase"
+      name      = "${each.value.project_id}"
       namespace = kubernetes_namespace.tenant[each.key].metadata[0].name
       labels = {
         "app.kubernetes.io/part-of" = "opentenant"
@@ -198,7 +198,7 @@ resource "helm_release" "tenant" {
       var.chart_values,
       {
         tenant         = { name = each.value.project_id }
-        existingSecret = "${each.value.project_id}-supabase"
+        existingSecret = "${each.value.project_id}"
         podAnnotations = merge(
           try(var.chart_values.podAnnotations, {}),
           { "reloader.stakater.com/auto" = "true" },
