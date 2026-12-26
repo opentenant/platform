@@ -623,6 +623,8 @@ export class DnsService {
         '--set',
         'providers.kubernetesGateway.enabled=true',
         '--set',
+        'gateway.listeners.web.port=80',
+        '--set',
         'gateway.listeners.web.namespacePolicy.from=All',
         '--set',
         'providers.kubernetesIngress.enabled=true',
@@ -630,8 +632,8 @@ export class DnsService {
         'ports.web.port=80',
         '--set',
         'ports.web.exposedPort=80',
-        '--set',
-        'entryPoints.web.address=:80',
+        // '--set',
+        // 'entryPoints.web.address=:80',
         '--debug',
       ];
       if (dto.force) args.push('--force');
