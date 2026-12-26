@@ -91,7 +91,7 @@ ok "terraform run succeeded (exit 0)"
 # ── 4. bind DNS ────────────────────────────────────────────────────────
 log "binding $TENANT_FQDN:$PORT → $PROJECT_ID"
 call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$PROJECT_ID" "$(cat <<EOF
-{ "boundFQDN": "${TENANT_FQDN}", "boundPort": ${PORT},
+{ "boundFQDN": "${TENANT_FQDN}",
   "serviceName": "${PROJECT_ID}" }
 EOF
 )" | tee /tmp/dns-bind.json | jq .
@@ -101,6 +101,8 @@ EOF
 ok "Ingress created (dns=$(jq -r .dns /tmp/dns-bind.json))"
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
+
+curl -v --max-time 5 "http://$SUPABASE_FQDN"
 
 sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
