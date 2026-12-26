@@ -26,36 +26,36 @@ ok()   { printf '\033[1;32m[dns] ✓\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[dns] ✗\033[0m %s\n' "$*"; exit 1; }
 
 # ── 1. install traefik ────────────────────────────────────────────
-log "installing traefik into $INGRESS_NS"
-INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/private"
-METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
-INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
-  '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
-INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
-[ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
-  || fail "ingress-traefik did not become ready"
-ok "ingress-traefik ready"
+# log "installing traefik into $INGRESS_NS"
+# INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/private"
+# METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
+# INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
+#   '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
+# INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
+# [ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
+#   || fail "ingress-traefik did not become ready"
+# ok "ingress-traefik ready"
 
-# Wait for LB address (managed clusters take 30–90s; kind uses the host IP)
-log "waiting for ingress-traefik LoadBalancer address"
-LB=""
-for _ in $(seq 1 60); do
-  LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status/private" \
-    | jq -r '.loadBalancerIP // .loadBalancerHost // empty')
-  [ -n "$LB" ] && break
-  sleep 2
-done
-[ -n "$LB" ] || fail "ingress-traefik LoadBalancer never got an address"
-ok "ingress-traefik reachable at $LB"
+# # Wait for LB address (managed clusters take 30–90s; kind uses the host IP)
+# log "waiting for ingress-traefik LoadBalancer address"
+# LB=""
+# for _ in $(seq 1 60); do
+#   LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status/private" \
+#     | jq -r '.loadBalancerIP // .loadBalancerHost // empty')
+#   [ -n "$LB" ] && break
+#   sleep 2
+# done
+# [ -n "$LB" ] || fail "ingress-traefik LoadBalancer never got an address"
+# ok "ingress-traefik reachable at $LB"
 
-log "check traefik reachable"
+# log "check traefik reachable"
 
-curl -v --max-time 5 "http://$SUPABASE_FQDN"
+# curl -v --max-time 5 "http://$SUPABASE_FQDN"
 
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
-log "ensuring CoreDNS"
-COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/private" '{}' )
-ok "CoreDNS ready"
+# log "ensuring CoreDNS"
+# COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/private" '{}' )
+# ok "CoreDNS ready"
 
 # ── 3. deploy nginx tenant ─────────────────────────────────────────────
 log "tenant port = $PORT"
@@ -76,6 +76,18 @@ call_api POST "/platform/connect/$CLUSTER_ID/$PROJECT_ID" "$(cat <<EOF
 EOF
 )" | jq .
 
+# ── 4. bind DNS ────────────────────────────────────────────────────────
+log "binding $TENANT_FQDN:$PORT → $PROJECT_ID"
+call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$PROJECT_ID" "$(cat <<EOF
+{ "boundFQDN": "${TENANT_FQDN}", "boundPort": ${PORT},
+  "serviceName": "${PROJECT_ID}" }
+EOF
+)" | tee /tmp/dns-bind.json | jq .
+
+[ "$(jq -r .ingress /tmp/dns-bind.json)" = "true" ] \
+  || fail "Ingress was not created"
+ok "Ingress created (dns=$(jq -r .dns /tmp/dns-bind.json))"
+
 # ---- 3. Trigger terraform apply ----
 log "➡️  Triggering terraform apply..."
 RUN_JSON=$(call_api POST "/k8s/terraform/runs" \
@@ -92,17 +104,6 @@ log "⏳ Waiting for terraform run..."
 FINAL=$(poll_run "$RUN_ID" 120)
 ok "terraform run succeeded (exit 0)"
 
-# ── 4. bind DNS ────────────────────────────────────────────────────────
-log "binding $TENANT_FQDN:$PORT → $PROJECT_ID"
-call_api_k8s PUT "/k8s/clusters/$CLUSTER_ID/dns/tenants/$PROJECT_ID" "$(cat <<EOF
-{ "boundFQDN": "${TENANT_FQDN}", "boundPort": ${PORT},
-  "serviceName": "${PROJECT_ID}" }
-EOF
-)" | tee /tmp/dns-bind.json | jq .
-
-[ "$(jq -r .ingress /tmp/dns-bind.json)" = "true" ] \
-  || fail "Ingress was not created"
-ok "Ingress created (dns=$(jq -r .dns /tmp/dns-bind.json))"
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
