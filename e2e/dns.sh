@@ -18,7 +18,7 @@ TENANT_FQDN="dev.opentenant.org"
 TENANT_NS="opentenant-$SUPABASE_PROJECT_ID"
 INGRESS_NS="traefik"
 CHART_VERSION="${NGINX_CHART_VERSION:-25.2.22}"   # override as needed
-DEF_PORT=80
+DEF_PORT=8080
 PORT=$DEF_PORT #$(( (RANDOM % 20000) + 20000 ))
 
 log()  { printf '\033[1;34m[dns]\033[0m %s\n' "$*"; }
