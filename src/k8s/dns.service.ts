@@ -294,7 +294,7 @@ export class DnsService {
                     backend: {
                       service: {
                         name: serviceName,
-                        port: { number: 80 },
+                        port: { number: boundPort },
                       },
                     },
                   },
