@@ -618,7 +618,7 @@ export class DnsService {
         '--set',
         'providers.kubernetesIngress.enabled=true',
         '--set',
-        'ports.web.port=00',
+        'ports.web.port=80',
         '--set',
         'ports.web.exposedPort=80',
         '--set',
