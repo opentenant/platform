@@ -641,13 +641,13 @@ export class DnsService {
         'gateway.listeners.web.namespacePolicy.from=All',
         '--debug',
         '--set',
-        'ports.web.port=80',
+        'ports.web.port=8000',
         '--set',
-        'ports.web.exposedPort=80',
+        'ports.web.exposedPort=8000',
         '--set',
-        'ports.web.hostPort=80',
+        'ports.web.hostPort=8000',
         '--set',
-        'gateway.listeners.web.port=80',
+        'gateway.listeners.web.port=8000',
       ];
       if (dto.force) args.push('--force');
 

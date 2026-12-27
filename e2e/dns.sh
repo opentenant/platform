@@ -32,9 +32,9 @@ METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
 INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
   '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
 INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
-# [ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
-#   || fail "ingress-traefik did not become ready"
-# ok "ingress-traefik ready"
+[ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
+  || fail "ingress-traefik did not become ready"
+ok "ingress-traefik ready"
 
 sleep 30
 
@@ -105,7 +105,7 @@ log "curl http://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"
 
 BODY=""
 for _ in $(seq 1 30); do
-  BODY=$(curl -v --max-time 5 "http://$TENANT_FQDN" || true)
+  BODY=$(curl -v --max-time 5 "http://$TENANT_FQDN:8000" || true)
   grep -qi 'nginx' <<<"$BODY" && break
   sleep 2
 done
