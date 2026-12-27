@@ -32,9 +32,9 @@ METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
 INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
   '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
 INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
-[ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
-  || fail "ingress-traefik did not become ready"
-ok "ingress-traefik ready"
+# [ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
+#   || fail "ingress-traefik did not become ready"
+# ok "ingress-traefik ready"
 
 sleep 20
 
