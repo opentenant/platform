@@ -36,16 +36,16 @@ INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
 #   || fail "ingress-traefik did not become ready"
 # ok "ingress-traefik ready"
 
-sleep 20
+sleep 30
 
 # log "check traefik reachable"
 
 # curl -v --max-time 5 "http://$SUPABASE_FQDN"
 
 # ── 2. CoreDNS (noop on managed clusters; install path is exercised either way)
-# log "ensuring CoreDNS"
-# COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/private" '{}' )
-# ok "CoreDNS ready"
+log "ensuring CoreDNS"
+COREDNS_RES=$(call_api_k8s POST "/k8s/clusters/$CLUSTER_ID/dns/install/private" '{}' )
+ok "CoreDNS ready"
 
 # ── 3. deploy nginx tenant ─────────────────────────────────────────────
 log "tenant port = $PORT"
