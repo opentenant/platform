@@ -42,7 +42,7 @@ export const config = {
     process.env.WEBAPP_HOST + '/pipelines?showPipelineTemplates=true',
   gitConnectRedirect: process.env.WEBAPP_HOST + '/editor',
 };
-
+export const TOFU_ENABLED = process.env.TOFU_ENABLED === 'true';
 export const TENANT_WORKER_LOGIN = process.env.TENANT_WORKER_LOGIN ?? '';
 export const SUPABASE_URL = process.env.SUPABASE_URL;
 export const SUPABASE_PUBLISHABLE_KEY = process.env

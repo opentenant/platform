@@ -3,12 +3,8 @@
 ARG NODE_VERSION=24
 ARG TERRAFORM_VERSION=1.9
 
-# ============================================================
-# 1. Terraform binary
-# ============================================================
-# Pin the patch version (e.g. 1.9.8) in CI for reproducibility; 1.9
-# floats within the minor line, which is safe for state format.
 FROM hashicorp/terraform:${TERRAFORM_VERSION} AS terraform
+FROM ghcr.io/opentofu/opentofu:minimal AS tofu
 
 
 # ============================================================
@@ -33,6 +29,7 @@ RUN apk add --no-cache git helm kubectl
 
 # Terraform binary (required by src/k8s/terraform.ts)
 COPY --from=terraform /bin/terraform /usr/local/bin/terraform
+COPY --from=tofu /usr/local/bin/tofu /usr/local/bin/tofu
 
 # Application
 COPY --from=builder /app/package.json ./package.json
