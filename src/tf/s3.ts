@@ -1,3 +1,4 @@
+import { TOFU_ENABLED } from '../config';
 import { S3Backend } from './types';
 
 export function resolveS3Backend(stateKey?: string): S3Backend | undefined {
@@ -27,7 +28,7 @@ export function renderBackendHcl(b: S3Backend): string {
     `bucket = ${q(b.bucket)}`,
     `key = ${q(b.key)}`,
     `region = ${q(b.region)}`,
-    'encrypt = true',
+    ...(TOFU_ENABLED ? ['encrypt = true'] : []),
   ];
   if (b.endpoint) {
     lines.push(

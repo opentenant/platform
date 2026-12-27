@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { vaultAddress, vaultToken } from '../config';
+import { TOFU_ENABLED, vaultAddress, vaultToken } from '../config';
 import { TfRunOptions, TfRunResult } from './types';
 import { renderBackendHcl, resolveS3Backend } from './s3';
 
@@ -101,7 +101,7 @@ export class TerraformRunner {
     if (migrate) initArgs.push('-migrate-state', '-force-copy');
 
     const init = await this.exec(
-      `terraform`,
+      TOFU_ENABLED ? 'tofu' : `terraform`,
       initArgs,
       opts.workDir,
       env,
@@ -117,7 +117,7 @@ export class TerraformRunner {
       ? ['plan', '-input=false', '-detailed-exitcode']
       : ['apply', '-input=false', '-auto-approve'];
     const apply = await this.exec(
-      'terraform',
+      TOFU_ENABLED ? 'tofu' : `terraform`,
       applyArgs,
       opts.workDir,
       env,
