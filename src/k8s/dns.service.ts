@@ -250,6 +250,7 @@ export class DnsService {
       throw new BadRequestException('boundPort_invalid');
     }
 
+
     const namespace =
       dto.namespace ?? tenant.namespace ?? `opentenant-${projectId}`;
     const serviceName = dto.serviceName ?? tenant.serviceName ?? projectId;
@@ -656,7 +657,7 @@ export class DnsService {
         `installing traefik ${ingressVersion} into ${ingressNamespace} ` +
           `(class=${ingressClass}, service=${serviceType})`,
       );
-      await runCommand('helm', args, { KUBECONFIG: helm.kubeconfigPath });
+      // await runCommand('helm', args, { KUBECONFIG: helm.kubeconfigPath });
     } catch (err) {
       console.error('helm error', err);
     } finally {

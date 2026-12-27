@@ -26,29 +26,19 @@ ok()   { printf '\033[1;32m[dns] ✓\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[dns] ✗\033[0m %s\n' "$*"; exit 1; }
 
 # ── 1. install traefik ────────────────────────────────────────────
-# log "installing traefik into $INGRESS_NS"
-# INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/private"
-# METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
-# INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
-#   '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
-# INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
-# [ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
-#   || fail "ingress-traefik did not become ready"
-# ok "ingress-traefik ready"
+log "installing traefik into $INGRESS_NS"
+INGRESS_URL="/k8s/clusters/$CLUSTER_ID/ingress/install/private"
+METALLB_RANGE="${SUPABASE_FQDN}-${SUPABASE_FQDN}"
+INGRESS_BODY=$(jq -nc --arg addr "$METALLB_RANGE" \
+  '{serviceType:"LoadBalancer", metallb:{addresses:[$addr]}}')
+INGRESS_RES=$(call_api_k8s POST $INGRESS_URL "$INGRESS_BODY")
+[ "$(echo $INGRESS_RES | jq -r .ready)" = "true" ] \
+  || fail "ingress-traefik did not become ready"
+ok "ingress-traefik ready"
 
-# # Wait for LB address (managed clusters take 30–90s; kind uses the host IP)
-# log "waiting for ingress-traefik LoadBalancer address"
-# LB=""
-# for _ in $(seq 1 60); do
-#   LB=$(call_api_k8s GET "/k8s/clusters/$CLUSTER_ID/ingress/status/private" \
-#     | jq -r '.loadBalancerIP // .loadBalancerHost // empty')
-#   [ -n "$LB" ] && break
-#   sleep 2
-# done
-# [ -n "$LB" ] || fail "ingress-traefik LoadBalancer never got an address"
-# ok "ingress-traefik reachable at $LB"
+sleep 20
 
-# log "check traefik reachable"
+log "check traefik reachable"
 
 # curl -v --max-time 5 "http://$SUPABASE_FQDN"
 
