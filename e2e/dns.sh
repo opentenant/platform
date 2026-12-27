@@ -38,7 +38,7 @@ ok "ingress-traefik ready"
 
 sleep 20
 
-log "check traefik reachable"
+# log "check traefik reachable"
 
 # curl -v --max-time 5 "http://$SUPABASE_FQDN"
 
