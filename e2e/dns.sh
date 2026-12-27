@@ -98,6 +98,7 @@ ok "Ingress created (dns=$(jq -r .dns /tmp/dns-bind.json))"
 
 echo "${SUPABASE_FQDN}  ${TENANT_FQDN}" | sudo tee -a /etc/hosts
 
+kubectl get ingress
 
 sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────

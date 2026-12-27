@@ -636,18 +636,18 @@ export class DnsService {
         '--set',
         'providers.kubernetesIngress.enabled=true',
         '--set',
-        'ingressRoute.dashboard.entryPoints={web}',
+        'ingressRoute.web.entryPoints={web}',
         '--set',
         'gateway.listeners.web.namespacePolicy.from=All',
         '--debug',
         '--set',
-        'ports.web.port=8000',
+        'ports.web.port=80',
         '--set',
-        'ports.web.exposedPort=8000',
+        'ports.web.exposedPort=80',
         '--set',
-        'ports.web.hostPort=8000',
+        'ports.web.hostPort=80',
         '--set',
-        'gateway.listeners.web.port=8000',
+        'gateway.listeners.web.port=80',
       ];
       if (dto.force) args.push('--force');
 

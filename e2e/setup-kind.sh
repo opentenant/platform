@@ -70,14 +70,4 @@ cleanup_cpk() {
 }
 trap cleanup_cpk EXIT
 
-# IMAGE="bitnami/nginx"
-
-# docker pull --platform linux/amd64 "$IMAGE"
-
-# ARCH="linux/amd64"          # adjust to match your host: `uname -m` → amd64 or arm64
-# TMPFILE=$(mktemp)
-# docker image save --platform "${ARCH}" "${IMAGE}" -o "${TMPFILE}"
-# kind load image-archive "${TMPFILE}" --name "${KIND_CLUSTER}"
-# rm -f "${TMPFILE}"
-
 log "setup-kind complete: kind=${KIND_CLUSTER} cpk=container ${CPK_CONTAINER} (log: ${CPK_LOG})"
