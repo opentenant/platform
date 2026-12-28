@@ -145,6 +145,9 @@ if [ "$(jq -r .dns /tmp/dns-bind.json)" = "true" ]; then
     || fail "CoreDNS Corefile missing $TENANT_FQDN"
   ok "CoreDNS Corefile contains $TENANT_FQDN → $LB"
 fi
+
+TENANTS_JSON=$(call_api GET "/platform/tenants/$CLUSTER_ID")
+echo $TENANTS_JSON
 # sleep 10
 # ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
 # log "curl http://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"

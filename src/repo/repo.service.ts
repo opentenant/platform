@@ -490,7 +490,7 @@ export class PipelineService {
     }
   }
 
-  private async writeAppliedMigrations(
+  async writeAppliedMigrations(
     userId: string,
     projectId: string,
     applied: Record<string, { checksum: string; appliedAt: number }>,

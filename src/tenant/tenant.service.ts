@@ -378,17 +378,13 @@ export class TenantService {
     } catch {
       return [];
     }
-    const out: SupabaseTenant[] = [];
-    for (const id of keys) {
-      try {
-        out.push(
+    const out: SupabaseTenant[] = await Promise.all(
+      keys.map(
+        async (id) =>
           (await secretsClient.kvV2Read(`${prefix}/${id}`, 'secret'))
             .data as SupabaseTenant,
-        );
-      } catch {
-        /* skip unreadable */
-      }
-    }
+      ),
+    );
     return out;
   }
 }

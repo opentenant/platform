@@ -113,6 +113,34 @@ export class TenantController {
     throw NotFoundException;
   }
 
+  @Get('platform/tenants/:clusterId')
+  @ApiResponse({ type: SupabaseTenantDTO })
+  @ApiParam({ name: 'clusterId' })
+  @ApiParam({ name: 'id' })
+  async listTenants(
+    @Param('clusterId') clusterId,
+    @SupabaseCtx('userClaims') user: SupabaseContext['userClaims'],
+  ) {
+    const tenants = await this.appService.listTenants(user!.id, clusterId);
+    return tenants.map((tenant) => ({
+      id: tenant.id,
+      name: tenant.name,
+      status: tenant.status,
+      clusterId,
+      serviceStatus: tenant.serviceStatus,
+      chartSource: tenant.chartSource,
+      chartVersion: tenant.chartVersion as string,
+      tenantChart: tenant.tenantChart as string,
+      bootstrapSQL: tenant.bootstrapSQL as string,
+      ref: tenant.ref,
+      region: tenant.region,
+      created: tenant.created,
+      created_at: tenant.created_at,
+      user: tenant.user,
+      updated: tenant.updated,
+    }));
+  }
+
   @Put('platform/tenant/:clusterId/:id/:status')
   @ApiParam({ name: 'id' })
   @ApiParam({ name: 'status' })
