@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -20,12 +21,61 @@ import { getGitAdapter } from 'git-adapter';
 import type { Platform } from 'git-adapter';
 import { githubOAuthClient } from '../git/github-auth';
 import { gitlabOAuthClient } from '../git/gitlab-auth';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { join, parse } from 'node:path';
+import { tmpdir } from 'node:os';
+import { runCommand } from '../k8s/helm';
 
 @Controller('git')
 @UseGuards(withSupabase({ auth: 'user', env: supabaseEnv }))
 @ApiBearerAuth('user')
 export class PipelineController {
   constructor(private readonly pipelineService: PipelineService) {}
+
+  @Get('charts/values')
+  async values(
+    @Query('source') source = '',
+    @Query('repo') repo = '',
+    @Query('version') version = '',
+  ) {
+    // check `source` against the host's chart whitelist here
+    if (!source || source.startsWith('-') || version.startsWith('-'))
+      throw new BadRequestException('Invalid chart reference');
+
+    const args = ['pull'];
+    if (/^(oci|https):\/\//.test(source)) {
+      const tag = /^(oci:.*):([^/:]+)$/.exec(source);
+      args.push(tag ? tag[1] : source);
+      if (source.startsWith('oci:')) version = tag?.[2] ?? version;
+      else version = '';
+    } else {
+      const name = source.split('/').pop()!;
+      if (repo.startsWith('oci://'))
+        args.push(repo.endsWith('/' + name) ? repo : `${repo}/${name}`);
+      else if (repo.startsWith('https://')) args.push(name, '--repo', repo);
+      else throw new BadRequestException('No repository URL for this chart');
+    }
+    if (version) args.push('--version', version);
+
+    const dir = await mkdtemp(join(tmpdir(), 'chart-'));
+    try {
+      await runCommand('helm', [...args, '--untar', '--untardir', dir]);
+      const root = join(dir, (await readdir(dir))[0]);
+      const read = (f: string) =>
+        readFile(join(root, f), 'utf8').catch(() => '');
+      const schema = await read('values.schema.json');
+      return {
+        values: parse(await read('values.yaml')) ?? {},
+        schema: schema ? JSON.parse(schema) : null,
+      };
+    } catch (e) {
+      throw new BadRequestException(
+        `Could not read the chart: ${(e as { stderr?: string }).stderr || (e as Error).message}`,
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
 
   @Get('login/:provider/init')
   @ApiParam({ name: 'provider', enum: ['github', 'gitlab'] })

@@ -17,7 +17,7 @@ TENANT_FQDN="${TENANT_FQDN:-${SUPABASE_FQDN}.nip.io}"
 
 TENANT_NS="opentenant-$SUPABASE_PROJECT_ID"
 INGRESS_NS="traefik"
-CHART_VERSION="${NGINX_CHART_VERSION:-25.2.22}"   # override as needed
+CHART_VERSION="25.2.22"   # override as needed
 DEF_PORT=8080
 PORT=$DEF_PORT #$(( (RANDOM % 20000) + 20000 ))
 
@@ -148,27 +148,8 @@ fi
 
 TENANTS_JSON=$(call_api GET "/platform/tenants/$CLUSTER_ID")
 echo $TENANTS_JSON
-# sleep 10
-# ── 7. nginx must respond on the FQDN (routes via $PORT) ───────────────
-# log "curl http://$TENANT_FQDN (up to 60s — waiting on ingress propagate)"
 
-# BODY=""
-# for _ in $(seq 1 30); do
-#   BODY=$(curl -v --resolve "$TENANT_FQDN:80:$SUPABASE_FQDN" -sfL --max-time 5 "http://$TENANT_FQDN" || true)
-#   grep -qi 'nginx' <<<"$BODY" && break
-#   sleep 2
-# done
-
-# if ! grep -qi 'nginx' <<<"$BODY"; then
-#   echo "body: $BODY"
-#   fail "nginx did not respond on $TENANT_FQDN (via port $PORT)"
-# fi
-
-# ok "nginx responded on $TENANT_FQDN (via port $PORT)"
-
-# Also prove the response came through the ingress, not a stray LB
-# HEADERS=$(curl -sI --max-time 5 "http://$TENANT_FQDN" || true)
-# grep -qi '^server: nginx' <<<"$HEADERS" \
-#   || log "note: no 'server: nginx' header — response body matched but header did not"
+HELM_PARSE_JSON=$(call_api GET "/git/charts/values?source=oci://ghcr.io/prometheus-community/charts/prometheus&repo=prometheus&version=31.3.4")
+echo $HELM_PARSE_JSON
 
 ok "dns e2e passed"
