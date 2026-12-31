@@ -1,7 +1,45 @@
 import { V1ProjectWithDatabaseResponseStatus } from 'supabase-management-js';
 import { getProject } from './tenant/supabase';
 import { ApiProperty } from '@nestjs/swagger';
+import { ApiPropertyOptional, getSchemaPath } from '@nestjs/swagger';
 import type { Platform } from 'git-adapter';
+
+/** The parts of a chart's values.schema.json that the UI can use. */
+export class JsonSchemaDto {
+  @ApiPropertyOptional({
+    oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+  })
+  type?: string | string[];
+
+  @ApiPropertyOptional()
+  title?: string;
+
+  @ApiPropertyOptional()
+  description?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  default?: unknown;
+
+  @ApiPropertyOptional({ type: 'array', items: {} })
+  enum?: unknown[];
+
+  @ApiPropertyOptional({ type: [String] })
+  required?: string[];
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { $ref: getSchemaPath(JsonSchemaDto) },
+  })
+  properties?: Record<string, JsonSchemaDto>;
+}
+
+export class ChartValuesDto {
+  @ApiProperty({ type: 'object', additionalProperties: true })
+  values!: Record<string, unknown>;
+
+  @ApiProperty({ type: () => JsonSchemaDto, nullable: true })
+  schema!: JsonSchemaDto | null;
+}
 
 export class SupabaseSession {
   @ApiProperty()
