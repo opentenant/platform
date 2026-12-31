@@ -17,6 +17,7 @@ import {
   ApiExtraModels,
   ApiOkResponse,
   ApiParam,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
 import { supabaseEnv, config as appConfig } from '../config';
@@ -41,6 +42,9 @@ export class PipelineController {
   @Get('charts/values')
   @ApiExtraModels(JsonSchemaDto)
   @ApiOkResponse({ type: ChartValuesDto })
+  @ApiQuery({ name: 'source', required: false })
+  @ApiQuery({ name: 'repo', required: false })
+  @ApiQuery({ name: 'version', required: false })
   async values(
     @Query('source') source = '',
     @Query('repo') repo = '',
