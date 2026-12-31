@@ -12,7 +12,12 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiParam } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiExtraModels,
+  ApiOkResponse,
+  ApiParam,
+} from '@nestjs/swagger';
 import { withSupabase, SupabaseCtx } from '@supabase/server/adapters/nestjs';
 import { supabaseEnv, config as appConfig } from '../config';
 import { CreatePipelineDTO, PipelineConfig, UpdatePipelineDTO } from '../types';
@@ -22,10 +27,11 @@ import type { Platform } from 'git-adapter';
 import { githubOAuthClient } from '../git/github-auth';
 import { gitlabOAuthClient } from '../git/gitlab-auth';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { join, parse } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runCommand } from '../k8s/helm';
-
+import { parse as parseYaml } from 'yaml';
+import { ChartValuesDto, JsonSchemaDto } from '../types';
 @Controller('git')
 @UseGuards(withSupabase({ auth: 'user', env: supabaseEnv }))
 @ApiBearerAuth('user')
@@ -33,11 +39,13 @@ export class PipelineController {
   constructor(private readonly pipelineService: PipelineService) {}
 
   @Get('charts/values')
+  @ApiExtraModels(JsonSchemaDto)
+  @ApiOkResponse({ type: ChartValuesDto })
   async values(
     @Query('source') source = '',
     @Query('repo') repo = '',
     @Query('version') version = '',
-  ) {
+  ): Promise<ChartValuesDto> {
     // check `source` against the host's chart whitelist here
     if (!source || source.startsWith('-') || version.startsWith('-'))
       throw new BadRequestException('Invalid chart reference');
@@ -65,7 +73,7 @@ export class PipelineController {
         readFile(join(root, f), 'utf8').catch(() => '');
       const schema = await read('values.schema.json');
       return {
-        values: parse(await read('values.yaml')) ?? {},
+        values: parseYaml(await read('values.yaml')) ?? {},
         schema: schema ? JSON.parse(schema) : null,
       };
     } catch (e) {

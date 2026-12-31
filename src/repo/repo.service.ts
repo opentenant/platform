@@ -19,6 +19,7 @@ import { gitlabOAuthClient } from '../git/gitlab-auth';
 import { TenantService } from '../tenant/tenant.service';
 import { DirEntry, getGitAdapter, Platform } from 'git-adapter';
 import { config as appConfig } from '../config';
+import { ChartValuesDto, JsonSchemaDto } from '../types';
 const secretsClient = new vault.SecretsApi(vaultClientConfig);
 
 function encodeRepoKey(repoFullName: string): string {
